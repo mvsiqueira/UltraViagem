@@ -8,6 +8,21 @@
 - **App Android — Rever gastos (casas decimais e foco nos campos)**: revisar a formatação de casas decimais (valores) e o comportamento de foco/teclado ao editar os campos no `ExpenseEditPage` (ordem de foco, tipo de teclado numérico, seleção do conteúdo ao focar).
 - **App Android — Sincronizar My Maps**: hoje o bloco Mapa só abre o link do My Maps no navegador. Avaliar sincronizar/refletir o mapa (ex.: exibir embutido numa WebView como no desktop e/ou manter a URL/versão em dia).
 
+### App Windows
+
+- **Sincronizar My Maps**: detalhar o que deve ser sincronizado (o desktop já exibe o My Maps embutido via WebView2).
+- **Duplicar gasto**: ação para criar um gasto novo a partir de uma cópia de um existente.
+- **Selecionar o conteúdo do campo ao focar**: ao entrar num campo de edição, selecionar o texto todo para que digitar substitua o valor.
+- **Ao criar gasto, focar o campo nome**: o cursor já deve cair no campo do nome (descrição) do gasto novo.
+- **Gasto zerado não mostra status**: um gasto com subtotal 0 não deve exibir status de pagamento (nem "Quitado" nem "A pagar"). Hoje aparece como "Quitado", porque `PendingAmount` fica 0 (`PaymentStatusLabel` / `IsPaymentSettled` em `AppViewModel.cs`).
+- **Ao abrir um gasto, rolar a tela se necessário**: ao expandir o card de edição, rolar a lista para o card inteiro ficar visível.
+- **Pendência no roteiro**: marcar atividades que ainda têm algo a resolver (reserva, confirmação etc.).
+  - Novo campo na atividade (ex.: `hasPending`, bool) — atualizar `SCHEMA.md`; vale para dias e banco.
+  - Comando para marcar/desmarcar a atividade selecionada, com atalho `P` (só fora da edição inline, para não disparar ao digitar).
+  - Botão no cabeçalho do Roteiro para marcar/desmarcar todas, sem atalho de teclado: se houver alguma marcada, desmarca todas; se não houver nenhuma, marca todas. Pede confirmação antes de aplicar.
+  - Visual: selo vermelho com "!" no canto superior direito do bloco. Não usar texto vermelho (a cor do texto é calculada para contraste com o fundo e o vermelho sumiria em blocos escuros) nem borda vermelha (já indica sobreposição).
+  - Avaliar depois: mostrar o selo também no app Android e no PDF.
+
 ## Demais pendências do app Android
 
 O que falta para o app ficar completo como ferramenta de viagem:
