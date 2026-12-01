@@ -2527,6 +2527,7 @@ public partial class MainWindow : Window
     private void ViewModel_ItineraryChanged(object? sender, EventArgs e)
     {
         // Auto-save is handled explicitly by user actions; no auto-save here.
+        _viewModel.RefreshPendingSummary();
     }
 
     private void AddItineraryDay_Click(object sender, RoutedEventArgs e)
@@ -2553,6 +2554,31 @@ public partial class MainWindow : Window
         _viewModel.ClearAllDayDims();
         _viewModel.RemoveItineraryDay(day);
         SaveItineraryInternal("Dia removido do roteiro.");
+    }
+
+    // Marca/desmarca a pendência de todas as atividades da versão ativa (dias + banco).
+    // Se houver alguma marcada, desmarca todas; se não houver nenhuma, marca todas. Pede confirmação.
+    private void TogglePendingAll_Click(object sender, RoutedEventArgs e)
+    {
+        var total = _viewModel.ItineraryActivityCount;
+        if (total == 0)
+        {
+            _viewModel.StatusMessage = "Nenhuma atividade no roteiro.";
+            return;
+        }
+
+        var marked = _viewModel.PendingActivityCount;
+        var clear  = marked > 0;
+        var question = clear
+            ? $"Desmarcar a pendência de {(marked == 1 ? "1 atividade" : $"{marked} atividades")}?"
+            : $"Marcar {(total == 1 ? "a atividade" : $"todas as {total} atividades")} com pendência?";
+
+        var confirm = System.Windows.MessageBox.Show(question, "Pendências",
+            MessageBoxButton.YesNo, MessageBoxImage.Question, MessageBoxResult.No);
+        if (confirm != MessageBoxResult.Yes) return;
+
+        _viewModel.SetAllActivitiesPending(!clear);
+        SaveItineraryInternal(clear ? "Pendências desmarcadas." : "Atividades marcadas com pendência.");
     }
 
     private void AddItineraryActivity_Click(object sender, RoutedEventArgs e)
@@ -2983,6 +3009,18 @@ public partial class MainWindow : Window
                 _viewModel.ClearAllActivityDims();
                 e.Handled = true;
             }
+            return;
+        }
+
+        // P: marca/desmarca a atividade selecionada como "com pendência" (nenhuma edição ativa)
+        if (e.Key == System.Windows.Input.Key.P
+            && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.None
+            && System.Windows.Input.Keyboard.FocusedElement is not System.Windows.Controls.Primitives.TextBoxBase
+            && _viewModel.SelectedActivity is not null)
+        {
+            var pending = _viewModel.ToggleSelectedActivityPending();
+            SaveItineraryInternal(pending ? "Atividade marcada com pendência." : "Pendência removida.");
+            e.Handled = true;
             return;
         }
 

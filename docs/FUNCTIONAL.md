@@ -286,6 +286,16 @@ O banco é uma seção colapsável exibida abaixo de todos os dias. Ele armazena
 - Para **mover** uma atividade entre banco e dia (ou vice-versa), basta arrasta-la; não há botão de transferência.
 - A quantidade de linhas e as atividades do banco são persistidas em `trip.json` (`bankRows`, `bankActivities`).
 
+### Pendências
+
+Uma atividade pode ser marcada como **com pendência** quando ainda há algo a resolver (reserva, confirmação etc.). Vale para os dias e para o banco.
+
+- A atividade marcada exibe um selo vermelho com "!" no canto superior esquerdo do bloco.
+- A tecla `P` marca/desmarca a atividade selecionada (fora da edição inline). A mudança é salva na hora.
+- No cabeçalho do Roteiro, antes do botão `! Pendências`, uma cápsula (fundo branco, selo "!" à esquerda e contador `xx/yy`) mostra quantas atividades da versão ativa têm pendência (`xx`) e o total de atividades (`yy`). Borda, selo e número ficam vermelhos quando há alguma pendência e cinza quando não há.
+- O botão `! Pendências` no cabeçalho do Roteiro marca/desmarca todas as atividades da versão ativa: se houver alguma marcada, desmarca todas; se não houver nenhuma, marca todas. Pede confirmação antes de aplicar.
+- Duplicar a versão, duplicar a atividade (`Ctrl+D`) e colar (`Ctrl+V`) preservam a marca.
+
 ### Sobreposição de atividades
 
 Quando dois blocos ocupam slots que se sobrepõem no mesmo canvas, ambos exibem uma **borda vermelha** de alerta. A borda azul de seleção tem prioridade sobre a vermelha: um bloco sobreposto e selecionado simultaneamente exibe apenas a borda azul.
@@ -318,6 +328,7 @@ Enter confirma a edição; Esc cancela. Clicar fora de qualquer atividade (área
 | `Ctrl+D` | Duplica o bloco selecionado |
 | `Delete` | Exclui o bloco selecionado (pede confirmação; padrão: Sim) |
 | `Esc` | Cancela edição inline aberta |
+| `P` | Marca/desmarca a pendência do bloco selecionado |
 
 ### Zoom
 

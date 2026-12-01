@@ -2342,6 +2342,52 @@
                         <TextBlock Text="Roteiro" Style="{StaticResource PanelTitleText}" />
                     </StackPanel>
                     <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                        <!-- Cápsula de pendências: selo "!" + "pendentes/total" (vermelha quando há alguma, cinza quando não há) -->
+                        <Border CornerRadius="13" BorderThickness="1.5" Background="White" Padding="4,3,10,3"
+                                VerticalAlignment="Center" Margin="0,0,8,0"
+                                ToolTip="Atividades com pendência / total de atividades da versão ativa">
+                            <Border.Style>
+                                <Style TargetType="Border">
+                                    <Setter Property="BorderBrush" Value="#CBD5E1" />
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasAnyPending}" Value="True">
+                                            <Setter Property="BorderBrush" Value="#DC2626" />
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </Border.Style>
+                            <StackPanel Orientation="Horizontal">
+                                <Border Width="18" Height="18" CornerRadius="9" VerticalAlignment="Center">
+                                    <Border.Style>
+                                        <Style TargetType="Border">
+                                            <Setter Property="Background" Value="#94A3B8" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HasAnyPending}" Value="True">
+                                                    <Setter Property="Background" Value="#DC2626" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </Border.Style>
+                                    <TextBlock Text="!" Foreground="White" FontSize="12" FontWeight="Bold"
+                                               HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-1,0,0" />
+                                </Border>
+                                <TextBlock Text="{Binding PendingSummary}" VerticalAlignment="Center" Margin="6,0,0,0"
+                                           FontSize="13" FontWeight="SemiBold">
+                                    <TextBlock.Style>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="Foreground" Value="#64748B" />
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding HasAnyPending}" Value="True">
+                                                    <Setter Property="Foreground" Value="#DC2626" />
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBlock.Style>
+                                </TextBlock>
+                            </StackPanel>
+                        </Border>
+                        <Button Content="! Pendências" Style="{StaticResource SecondaryButton}" Click="TogglePendingAll_Click" Margin="0,0,8,0"
+                                ToolTip="Marcar ou desmarcar a pendência de todas as atividades. Tecla P: marca/desmarca a atividade selecionada." />
                         <Button Content="+ Dia" Style="{StaticResource SecondaryButton}" Click="AddItineraryDay_Click" Margin="0,0,8,0" />
                         <Button Content="+ Atividade" Style="{StaticResource SecondaryButton}" Click="AddItineraryActivity_Click" Margin="0,0,10,0" />
                         <Button Content="‹" Style="{StaticResource ArrowButton}" Click="ShowOverview_Click" ToolTip="Voltar para visão geral" />
@@ -2708,6 +2754,13 @@
                                                                                 </Style.Triggers>
                                                                             </Style>
                                                                         </Border.Style>
+                                                                    </Border>
+                                                                    <!-- Selo de pendência -->
+                                                                    <Border Width="15" Height="15" CornerRadius="7.5" Background="#DC2626" BorderBrush="White" BorderThickness="1"
+                                                                            HorizontalAlignment="Left" VerticalAlignment="Top" Margin="3,3,0,0" IsHitTestVisible="False"
+                                                                            Visibility="{Binding HasPending, Converter={StaticResource BoolToVisibility}}">
+                                                                        <TextBlock Text="!" Foreground="White" FontSize="10" FontWeight="Bold"
+                                                                                   HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-1,0,0" />
                                                                     </Border>
                                                                 </Grid>
                                                             </DataTemplate>
@@ -3125,6 +3178,13 @@
                                                                                         </Style.Triggers>
                                                                                     </Style>
                                                                                 </Border.Style>
+                                                                            </Border>
+                                                                            <!-- Selo de pendência -->
+                                                                            <Border Width="15" Height="15" CornerRadius="7.5" Background="#DC2626" BorderBrush="White" BorderThickness="1"
+                                                                                    HorizontalAlignment="Left" VerticalAlignment="Top" Margin="3,3,0,0" IsHitTestVisible="False"
+                                                                                    Visibility="{Binding HasPending, Converter={StaticResource BoolToVisibility}}">
+                                                                                <TextBlock Text="!" Foreground="White" FontSize="10" FontWeight="Bold"
+                                                                                           HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,-1,0,0" />
                                                                             </Border>
                                                                         </Grid>
                                                                     </DataTemplate>

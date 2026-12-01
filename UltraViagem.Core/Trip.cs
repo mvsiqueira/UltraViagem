@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace UltraViagem.Core;
 
 public sealed class Trip
@@ -52,6 +54,10 @@ public sealed class ItineraryActivity
     public int BankRow { get; set; } = 0;
     public string? Details { get; set; }
     public string? AdditionalData { get; set; }
+
+    /// <summary>Atividade com algo a resolver (reserva, confirmação etc.). Omitido do JSON quando false.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool HasPending { get; set; }
 }
 
 public sealed class TaskItem

@@ -34,7 +34,7 @@ public sealed class AppViewModel : NotifyObject
     private record ActivityStyle(string Color, string Icon, string Type);
     private record ActivitySnapshot(
         string Title, string Type, string Color, string Icon,
-        string? Details, string? AdditionalData, int DurationSlots, int StartSlot);
+        string? Details, string? AdditionalData, int DurationSlots, int StartSlot, bool HasPending);
     private ActivityStyle?   _styleClipboard;
     private ActivitySnapshot? _activityClipboard;
     private string? _tripFolderPath;
@@ -727,6 +727,36 @@ public sealed class AppViewModel : NotifyObject
         ItineraryChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    // ── Pendências do roteiro (versão ativa: dias + banco) ──
+    private IEnumerable<ItineraryActivityViewModel> AllItineraryActivities =>
+        Itinerary.SelectMany(d => d.Activities).Concat(BankRows.SelectMany(r => r.Activities));
+
+    public int ItineraryActivityCount => AllItineraryActivities.Count();
+    public int PendingActivityCount   => AllItineraryActivities.Count(a => a.HasPending);
+
+    /// <summary>Contador exibido na cápsula do cabeçalho do Roteiro: "pendentes/total".</summary>
+    public string PendingSummary => $"{PendingActivityCount}/{ItineraryActivityCount}";
+    public bool HasAnyPending => PendingActivityCount > 0;
+
+    public void RefreshPendingSummary()
+    {
+        OnPropertyChanged(nameof(PendingSummary));
+        OnPropertyChanged(nameof(HasAnyPending));
+    }
+
+    /// <summary>Alterna a pendência da atividade selecionada. Retorna o novo estado.</summary>
+    public bool ToggleSelectedActivityPending()
+    {
+        if (SelectedActivity is null) return false;
+        SelectedActivity.HasPending = !SelectedActivity.HasPending;
+        return SelectedActivity.HasPending;
+    }
+
+    public void SetAllActivitiesPending(bool pending)
+    {
+        foreach (var a in AllItineraryActivities) a.HasPending = pending;
+    }
+
     public void RemoveSelectedActivity()
     {
         if (SelectedActivity is null) return;
@@ -896,7 +926,8 @@ public sealed class AppViewModel : NotifyObject
         DurationSlots = a.DurationSlots,
         BankRow = a.BankRow,
         Details = a.Details,
-        AdditionalData = a.AdditionalData
+        AdditionalData = a.AdditionalData,
+        HasPending = a.HasPending
     };
 
     private static ItineraryDay CloneDay(ItineraryDay d) => new()
@@ -986,6 +1017,7 @@ public sealed class AppViewModel : NotifyObject
             Icon = source.Icon,
             Details = source.Details,
             AdditionalData = source.AdditionalData,
+            HasPending = source.HasPending,
             DurationSlots = source.DurationSlots,
             StartSlot = Math.Clamp(source.StartSlot + source.DurationSlots, 0, ItinerarySlotsPerDay - source.DurationSlots)
         };
@@ -1041,7 +1073,7 @@ public sealed class AppViewModel : NotifyObject
 
         _activityClipboard = new ActivitySnapshot(
             source.DisplayTitle, source.DisplayType, source.DisplayColor, source.DisplayIcon,
-            source.DisplayDetails, source.AdditionalData, source.DurationSlots, source.StartSlot);
+            source.DisplayDetails, source.AdditionalData, source.DurationSlots, source.StartSlot, source.HasPending);
         _styleClipboard = new ActivityStyle(_activityClipboard.Color, _activityClipboard.Icon, _activityClipboard.Type);
         OnPropertyChanged(nameof(HasActivityClipboard));
         OnPropertyChanged(nameof(HasStyleClipboard));
@@ -1104,6 +1136,7 @@ public sealed class AppViewModel : NotifyObject
             Icon           = snap.Icon,
             Details        = snap.Details,
             AdditionalData = snap.AdditionalData,
+            HasPending     = snap.HasPending,
             DurationSlots  = snap.DurationSlots,
             StartSlot      = pasteSlot,
         };
@@ -1253,6 +1286,7 @@ public sealed class AppViewModel : NotifyObject
 
     public void RefreshSummary()
     {
+        RefreshPendingSummary();
         OnPropertyChanged(nameof(TripPath));
         OnPropertyChanged(nameof(TripTitle));
         OnPropertyChanged(nameof(TripSubtitle));
@@ -2256,7 +2290,7 @@ public sealed class ItineraryActivityViewModel : NotifyObject
     private string _id = "", _title = "", _color = "#DBEAFE", _icon = "", _type = "Atividade";
     private int _startSlot, _durationSlots = 2;
     private string? _details, _additionalData;
-    private bool _isSelected, _isEditing, _isDimmed, _isOverlapping;
+    private bool _isSelected, _isEditing, _isDimmed, _isOverlapping, _hasPending;
 
     // Edit buffer
     private string _editTitle = "", _editIcon = "", _editColor = "#DBEAFE", _editType = "Atividade";
@@ -2276,6 +2310,7 @@ public sealed class ItineraryActivityViewModel : NotifyObject
     public bool IsEditing { get => _isEditing; set => SetField(ref _isEditing, value); }
     public bool IsDimmed { get => _isDimmed; set => SetField(ref _isDimmed, value); }
     public bool IsOverlapping { get => _isOverlapping; set => SetField(ref _isOverlapping, value); }
+    public bool HasPending { get => _hasPending; set => SetField(ref _hasPending, value); }
     public bool HasDetails => !string.IsNullOrWhiteSpace(_details);
 
     /// <summary>Ícone para exibição compacta: usa o emoji do campo Icon, ou um fallback por tipo.</summary>
@@ -2410,7 +2445,8 @@ public sealed class ItineraryActivityViewModel : NotifyObject
         StartSlot = a.StartSlot,
         DurationSlots = a.DurationSlots,
         Details = a.Details,
-        AdditionalData = a.AdditionalData
+        AdditionalData = a.AdditionalData,
+        HasPending = a.HasPending
     };
 
     public ItineraryActivity ToActivity() => new()
@@ -2423,7 +2459,8 @@ public sealed class ItineraryActivityViewModel : NotifyObject
         StartSlot = StartSlot,
         DurationSlots = DurationSlots,
         Details = string.IsNullOrWhiteSpace(Details) ? null : Details.Trim(),
-        AdditionalData = string.IsNullOrWhiteSpace(AdditionalData) ? null : AdditionalData.Trim()
+        AdditionalData = string.IsNullOrWhiteSpace(AdditionalData) ? null : AdditionalData.Trim(),
+        HasPending = HasPending
     };
 }
 

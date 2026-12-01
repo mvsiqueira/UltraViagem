@@ -81,6 +81,7 @@ Representa uma versão do roteiro. Uma viagem pode ter múltiplas versões (ex.:
 | `bankRow` | `int` | `0` | Linha no banco de atividades (ignorado quando alocado em um dia). |
 | `details` | `string\|null` | `null` | Descrição detalhada. |
 | `additionalData` | `string\|null` | `null` | Campo livre para dados extras. |
+| `hasPending` | `bool` | `false` | Atividade com algo a resolver (reserva, confirmação etc.). Só é gravado quando `true`. |
 
 ---
 
