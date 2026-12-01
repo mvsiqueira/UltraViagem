@@ -747,7 +747,10 @@ public sealed class ExpenseRow : BindableObject
     public string  ValueLabel   => TripViewModel.FormatCurrency(ValueBaseRaw, _baseCurrency);
 
     public bool  IsPaid      => _e.IsActive && _e.PaidAmount > 0 && _e.PaidAmount >= _e.SubtotalBase;
-    public string StatusLabel => !_e.IsActive ? "inativo" : (IsPaid ? "✓ pago" : "pendente");
+    // Gasto com valor zero não tem status de pagamento (nem "pago" nem "pendente").
+    public string StatusLabel => !_e.IsActive ? "inativo"
+                               : _e.Subtotal == 0 ? ""
+                               : IsPaid ? "✓ pago" : "pendente";
     public Color StatusColor  => !_e.IsActive ? Muted : (IsPaid ? PaidGreen : Pending);
 
     // Detalhes (modo expandido)

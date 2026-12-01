@@ -2540,11 +2540,14 @@ public sealed class ExpenseEditorViewModel : NotifyObject
     public string SubtotalBaseLabel => FormatBaseCurrencyAmount(SubtotalBase);
     public string PaidLabel => PaidAmount > 0 ? $"Pago {FormatBaseCurrencyAmount(PaidAmount)}" : "Não pago";
     public string PendingLabel => PendingAmount > 0 ? $"Falta {FormatBaseCurrencyAmount(PendingAmount)}" : "Quitado";
-    public string PaymentStatusLabel => PendingAmount <= 0
-        ? "Quitado"
-        : PaidAmount > 0
-            ? $"Falta {FormatBaseCurrencyAmount(PendingAmount)}"
-            : "A pagar";
+    // Gasto com valor zero não tem status de pagamento (nem "Quitado" nem "A pagar").
+    public string PaymentStatusLabel => Subtotal == 0
+        ? ""
+        : PendingAmount <= 0
+            ? "Quitado"
+            : PaidAmount > 0
+                ? $"Falta {FormatBaseCurrencyAmount(PendingAmount)}"
+                : "A pagar";
     public bool IsPaymentSettled => PendingAmount <= 0;
     public bool IsBaseCurrency => string.Equals(NormalizeCurrency(Currency), BaseCurrency, StringComparison.OrdinalIgnoreCase);
     public bool HasLink => LinkEditorViewModel.IsHttpUrl(Link);

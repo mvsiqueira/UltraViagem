@@ -14,7 +14,6 @@
 - **Duplicar gasto**: ação para criar um gasto novo a partir de uma cópia de um existente.
 - **Selecionar o conteúdo do campo ao focar**: ao entrar num campo de edição, selecionar o texto todo para que digitar substitua o valor.
 - **Ao criar gasto, focar o campo nome**: o cursor já deve cair no campo do nome (descrição) do gasto novo.
-- **Gasto zerado não mostra status**: um gasto com subtotal 0 não deve exibir status de pagamento (nem "Quitado" nem "A pagar"). Hoje aparece como "Quitado", porque `PendingAmount` fica 0 (`PaymentStatusLabel` / `IsPaymentSettled` em `AppViewModel.cs`).
 - **Ao abrir um gasto, rolar a tela se necessário**: ao expandir o card de edição, rolar a lista para o card inteiro ficar visível.
 - **Pendência no roteiro**: marcar atividades que ainda têm algo a resolver (reserva, confirmação etc.).
   - Novo campo na atividade (ex.: `hasPending`, bool) — atualizar `SCHEMA.md`; vale para dias e banco.
@@ -51,6 +50,10 @@ O que falta para o app ficar completo como ferramenta de viagem:
 ---
 
 # Concluído
+
+## App Windows — melhorias
+
+- ✅ **Gasto zerado não mostra status**: um gasto com subtotal 0 não exibe status de pagamento (antes aparecia "Quitado", porque o pendente também fica 0). `PaymentStatusLabel` em `AppViewModel.cs` retorna vazio quando `Subtotal == 0`. Corrigido também no app Android, onde o gasto zerado aparecia como "pendente" (`ExpenseRow.StatusLabel`).
 
 ## App Android — melhorias pós-uso real (levantadas em 16/09/2026)
 

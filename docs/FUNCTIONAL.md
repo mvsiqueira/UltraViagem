@@ -407,6 +407,7 @@ A tela de gastos permite:
 - reordenar categorias inteiras com drag-and-drop pelo cabeçalho do grupo;
 - selecionar um card alterando o fundo do próprio card;
 - ativar/desativar um gasto por um controle visual de status no card;
+- ver no card o status de pagamento: "Quitado" (verde), "A pagar" ou "Falta X" (vermelho); gastos com valor zero não mostram status;
 - editar ou criar gastos expandindo o próprio card, sem abrir janela modal;
 - editar descrição, empresa, link, observações, preço unitário, taxas unitárias, pessoas, quantidade, moeda, cotação do item e valor pago;
 - acompanhar o subtotal convertido para a moeda base da viagem;
@@ -491,7 +492,7 @@ No topo, uma faixa teal com o nome e as datas da viagem. Abaixo, uma grade de bl
 ## Gastos (Android)
 
 - Gastos agrupados por categoria; cada grupo tem ícone, cor e subtotal.
-- Cada item mostra título, status (✓ pago ou "pendente" em vermelho) e valor na moeda base; itens inativos aparecem esmaecidos.
+- Cada item mostra título, status (✓ pago ou "pendente" em vermelho) e valor na moeda base; itens inativos aparecem esmaecidos; gastos com valor zero não mostram status.
 - Tocar num item expande os detalhes: fornecedor, preço unitário na moeda do item, pessoas × quantidade, câmbio (quando a moeda é diferente da base), valor pago, observações e o link **Abrir reserva**.
 - Tocar e segurar abre o editor com todos os campos: título, categoria, fornecedor, link, observações, preço unitário, taxas, pessoas, quantidade, moeda, câmbio, valor pago e ativo. Há também o botão **Excluir**, com confirmação.
 - O botão **+** cria um gasto novo com os padrões da viagem (número de pessoas e moeda base).
