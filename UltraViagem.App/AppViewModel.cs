@@ -727,9 +727,11 @@ public sealed class AppViewModel : NotifyObject
         ItineraryChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    // ── Pendências do roteiro (versão ativa: dias + banco) ──
+    // ── Pendências do roteiro (versão ativa, só os dias) ──
+    // O banco fica de fora do contador e do "marcar/desmarcar todas": suas atividades não estão no roteiro.
+    // Uma atividade do banco ainda pode ser marcada individualmente (tecla P) e leva a marca ao ir para um dia.
     private IEnumerable<ItineraryActivityViewModel> AllItineraryActivities =>
-        Itinerary.SelectMany(d => d.Activities).Concat(BankRows.SelectMany(r => r.Activities));
+        Itinerary.SelectMany(d => d.Activities);
 
     public int ItineraryActivityCount => AllItineraryActivities.Count();
     public int PendingActivityCount   => AllItineraryActivities.Count(a => a.HasPending);

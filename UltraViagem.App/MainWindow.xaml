@@ -2345,7 +2345,7 @@
                         <!-- Cápsula de pendências: selo "!" + "pendentes/total" (vermelha quando há alguma, cinza quando não há) -->
                         <Border CornerRadius="13" BorderThickness="1.5" Background="White" Padding="4,3,10,3"
                                 VerticalAlignment="Center" Margin="0,0,8,0"
-                                ToolTip="Atividades com pendência / total de atividades da versão ativa">
+                                ToolTip="Atividades com pendência / total de atividades nos dias do roteiro (o banco não conta)">
                             <Border.Style>
                                 <Style TargetType="Border">
                                     <Setter Property="BorderBrush" Value="#CBD5E1" />
@@ -2387,7 +2387,7 @@
                             </StackPanel>
                         </Border>
                         <Button Content="! Pendências" Style="{StaticResource SecondaryButton}" Click="TogglePendingAll_Click" Margin="0,0,8,0"
-                                ToolTip="Marcar ou desmarcar a pendência de todas as atividades. Tecla P: marca/desmarca a atividade selecionada." />
+                                ToolTip="Marcar ou desmarcar a pendência de todas as atividades dos dias (o banco não entra). Tecla P: marca/desmarca a atividade selecionada." />
                         <Button Content="+ Dia" Style="{StaticResource SecondaryButton}" Click="AddItineraryDay_Click" Margin="0,0,8,0" />
                         <Button Content="+ Atividade" Style="{StaticResource SecondaryButton}" Click="AddItineraryActivity_Click" Margin="0,0,10,0" />
                         <Button Content="‹" Style="{StaticResource ArrowButton}" Click="ShowOverview_Click" ToolTip="Voltar para visão geral" />

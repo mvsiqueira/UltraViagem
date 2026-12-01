@@ -292,8 +292,9 @@ Uma atividade pode ser marcada como **com pendência** quando ainda há algo a r
 
 - A atividade marcada exibe um selo vermelho com "!" no canto superior esquerdo do bloco.
 - A tecla `P` marca/desmarca a atividade selecionada (fora da edição inline). A mudança é salva na hora.
-- No cabeçalho do Roteiro, antes do botão `! Pendências`, uma cápsula (fundo branco, selo "!" à esquerda e contador `xx/yy`) mostra quantas atividades da versão ativa têm pendência (`xx`) e o total de atividades (`yy`). Borda, selo e número ficam vermelhos quando há alguma pendência e cinza quando não há.
-- O botão `! Pendências` no cabeçalho do Roteiro marca/desmarca todas as atividades da versão ativa: se houver alguma marcada, desmarca todas; se não houver nenhuma, marca todas. Pede confirmação antes de aplicar.
+- No cabeçalho do Roteiro, antes do botão `! Pendências`, uma cápsula (fundo branco, selo "!" à esquerda e contador `xx/yy`) mostra quantas atividades dos dias da versão ativa têm pendência (`xx`) e o total de atividades dos dias (`yy`). Borda, selo e número ficam vermelhos quando há alguma pendência e cinza quando não há.
+- O botão `! Pendências` no cabeçalho do Roteiro marca/desmarca todas as atividades dos dias da versão ativa: se houver alguma marcada, desmarca todas; se não houver nenhuma, marca todas. Pede confirmação antes de aplicar.
+- As atividades do banco não estão no roteiro, então ficam fora do contador e do botão. Ainda podem ser marcadas uma a uma com `P`, e a marca vai junto quando a atividade é arrastada para um dia.
 - Duplicar a versão, duplicar a atividade (`Ctrl+D`) e colar (`Ctrl+V`) preservam a marca.
 
 ### Sobreposição de atividades

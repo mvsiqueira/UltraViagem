@@ -2556,7 +2556,7 @@ public partial class MainWindow : Window
         SaveItineraryInternal("Dia removido do roteiro.");
     }
 
-    // Marca/desmarca a pendência de todas as atividades da versão ativa (dias + banco).
+    // Marca/desmarca a pendência de todas as atividades dos dias da versão ativa (o banco fica de fora).
     // Se houver alguma marcada, desmarca todas; se não houver nenhuma, marca todas. Pede confirmação.
     private void TogglePendingAll_Click(object sender, RoutedEventArgs e)
     {
