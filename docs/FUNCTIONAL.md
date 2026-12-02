@@ -441,6 +441,7 @@ A tela de gastos permite:
 - editar ou criar gastos expandindo o próprio card, sem abrir janela modal; ao abrir a edição (gasto novo ou existente), o cursor já cai no campo da descrição, com o texto selecionado;
 - ao abrir um card para edição (ou criar um gasto), a lista rola o mínimo necessário para o card expandido ficar inteiro visível;
 - editar descrição, empresa, link, observações, preço unitário, taxas unitárias, pessoas, quantidade, moeda, cotação do item e valor pago;
+- `Enter` aceita a edição gravando também o campo que está sendo digitado (inclusive os numéricos, que só são formatados ao sair do campo); `Esc` descarta, inclusive o que foi digitado no campo atual;
 - acompanhar o subtotal convertido para a moeda base da viagem;
 - consultar totais e distribuição por categoria na aba de resumo;
 - cadastrar as moedas usadas na viagem por código ISO, símbolo e casas decimais (controla a precisão dos valores exibidos nessa moeda);

@@ -825,6 +825,10 @@ public partial class MainWindow : Window
 
     private void CompleteExpenseEdit(ExpenseEditorViewModel expense)
     {
+        // Os campos numéricos (preço, taxas, cotação, valor pago) só gravam no ViewModel ao perder o foco
+        // (para não reformatar enquanto se digita). Ao aceitar com Enter o campo ainda está focado:
+        // grava o que foi digitado antes de fechar a edição.
+        CommitFocusedTextBox();
         expense.IsEditing = false;
         _viewModel.SelectedExpense = expense;
         _expenseEditSnapshots.Remove(expense);
@@ -833,8 +837,20 @@ public partial class MainWindow : Window
         SaveExpensesInternal($"Gasto salvo em {DateTime.Now:HH:mm}.");
     }
 
+    /// <summary>Envia ao ViewModel o texto do campo focado cujo binding só atualiza ao perder o foco.</summary>
+    private static void CommitFocusedTextBox()
+    {
+        if (Keyboard.FocusedElement is System.Windows.Controls.TextBox tb)
+            tb.GetBindingExpression(System.Windows.Controls.TextBox.TextProperty)?.UpdateSource();
+    }
+
     private void RejectExpenseEdit(ExpenseEditorViewModel expense)
     {
+        // Descarta o texto ainda não gravado do campo focado (binding por LostFocus): sem isso, ao fechar a
+        // edição o campo perde o foco e grava o valor digitado por cima do valor restaurado.
+        if (Keyboard.FocusedElement is System.Windows.Controls.TextBox focused)
+            focused.GetBindingExpression(System.Windows.Controls.TextBox.TextProperty)?.UpdateTarget();
+
         if (_newExpenseEdits.Remove(expense))
         {
             _viewModel.SelectedExpense = expense;

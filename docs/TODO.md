@@ -4,7 +4,6 @@
 
 ## Prioridade Alta
 
-- Importação de viagens antigas.
 - **App Android — Rever gastos (casas decimais e foco nos campos)**: revisar a formatação de casas decimais (valores) e o comportamento de foco/teclado ao editar os campos no `ExpenseEditPage` (ordem de foco, tipo de teclado numérico, seleção do conteúdo ao focar).
 - **App Android — Sincronizar My Maps**: hoje o bloco Mapa só abre o link do My Maps no navegador. Avaliar sincronizar/refletir o mapa (ex.: exibir embutido numa WebView como no desktop e/ou manter a URL/versão em dia).
 
@@ -45,6 +44,7 @@ O que falta para o app ficar completo como ferramenta de viagem:
 ## App Windows — melhorias
 
 - ✅ **Pendência no roteiro**: campo `hasPending` na atividade (Core; só gravado quando `true`), selo vermelho com "!" no canto superior esquerdo do bloco (dias e banco), tecla `P` para marcar/desmarcar a selecionada (fora da edição inline), cápsula no cabeçalho com o contador pendentes/total e botão `! Pendências` para marcar/desmarcar todas, com confirmação. Contador e botão consideram só os dias da versão ativa (o banco não está no roteiro). Duplicar versão, `Ctrl+D` e `Ctrl+V` preservam a marca. Não usa texto nem borda vermelha (o texto tem cor calculada para contraste e a borda vermelha indica sobreposição).
+- ✅ **Enter nos campos numéricos do gasto**: aceitar a edição com `Enter` perdia o valor digitado em preço, taxas, cotação e valor pago (binding por `LostFocus`, e o campo ainda estava focado). `CompleteExpenseEdit` agora grava o campo focado antes de fechar; `RejectExpenseEdit` descarta o texto pendente, para o `Esc` não gravar o valor digitado ao fechar.
 - ✅ **Nome do PDF pelo nome da viagem**: a exportação (Windows e Android) sugere o arquivo com o `title` atual da viagem, e não mais com o `id`, que é fixado na criação e não acompanha renomeações (`Trip.SuggestedPdfFileName` no Core).
 - ✅ **Pendência no PDF (Windows)**: o selo vermelho "!" aparece antes do título na página Roteiro e no canto superior esquerdo do bloco no Roteiro Detalhado (`TripPdfExporter.PendingBadge`).
 - ✅ **Focar o campo nome ao criar/abrir um item**: em tarefas, dicas, gastos e atividades (dia e banco), criar um item novo ou abrir um existente para edição já põe o cursor no campo do nome, com o texto selecionado. Uma atividade nova (`+ Atividade` do roteiro e do banco) já abre com o editor inline. Gasto e atividade usam `FocusEditTitle()` (TextBox com `Tag="EditTitle"`); a abertura do editor da atividade ficou em `BeginActivityEdit`.
