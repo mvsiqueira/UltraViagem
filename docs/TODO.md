@@ -14,7 +14,6 @@
 - **Duplicar gasto**: ação para criar um gasto novo a partir de uma cópia de um existente.
 - **Selecionar o conteúdo do campo ao focar**: ao entrar num campo de edição, selecionar o texto todo para que digitar substitua o valor.
 - **Ao criar gasto, focar o campo nome**: o cursor já deve cair no campo do nome (descrição) do gasto novo.
-- **Ao abrir um gasto, rolar a tela se necessário**: ao expandir o card de edição, rolar a lista para o card inteiro ficar visível.
 - **Pendência no roteiro — Android e PDF**: mostrar o selo "!" das atividades com pendência também no app Android e no PDF (no Windows já está feito; o Android já preserva o campo ao salvar).
 
 ## Demais pendências do app Android
@@ -48,7 +47,8 @@ O que falta para o app ficar completo como ferramenta de viagem:
 
 ## App Windows — melhorias
 
-- ✅ **Pendência no roteiro**: campo `hasPending` na atividade (Core; só gravado quando `true`), selo vermelho com "!" no canto do bloco (dias e banco), tecla `P` para marcar/desmarcar a selecionada (fora da edição inline) e botão `! Pendências` no cabeçalho para marcar/desmarcar todas da versão ativa, com confirmação. Duplicar versão, `Ctrl+D` e `Ctrl+V` preservam a marca. Não usa texto nem borda vermelha (o texto tem cor calculada para contraste e a borda vermelha indica sobreposição).
+- ✅ **Pendência no roteiro**: campo `hasPending` na atividade (Core; só gravado quando `true`), selo vermelho com "!" no canto superior esquerdo do bloco (dias e banco), tecla `P` para marcar/desmarcar a selecionada (fora da edição inline), cápsula no cabeçalho com o contador pendentes/total e botão `! Pendências` para marcar/desmarcar todas, com confirmação. Contador e botão consideram só os dias da versão ativa (o banco não está no roteiro). Duplicar versão, `Ctrl+D` e `Ctrl+V` preservam a marca. Não usa texto nem borda vermelha (o texto tem cor calculada para contraste e a borda vermelha indica sobreposição).
+- ✅ **Ao abrir um gasto, rolar a tela se necessário**: ao entrar em edição (lápis, duplo clique ou `+ Novo Gasto`), a lista rola o mínimo para o card expandido ficar inteiro visível (`ScrollExpenseIntoView` em `MainWindow.xaml.cs`, após o layout).
 - ✅ **Gasto zerado não mostra status**: um gasto com subtotal 0 não exibe status de pagamento (antes aparecia "Quitado", porque o pendente também fica 0). `PaymentStatusLabel` em `AppViewModel.cs` retorna vazio quando `Subtotal == 0`. Corrigido também no app Android, onde o gasto zerado aparecia como "pendente" (`ExpenseRow.StatusLabel`).
 
 ## App Android — melhorias pós-uso real (levantadas em 16/09/2026)

@@ -766,6 +766,40 @@ public partial class MainWindow : Window
         }
 
         _viewModel.SelectedExpense = expense;
+        ScrollExpenseIntoView(expense);
+    }
+
+    // Rola a lista de gastos o mínimo necessário para o cartão (já expandido em edição) ficar inteiro visível.
+    // Roda depois do layout, quando a altura do formulário de edição já é conhecida.
+    private void ScrollExpenseIntoView(ExpenseEditorViewModel expense)
+    {
+        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, () =>
+        {
+            var card = FindExpenseCard(ExpenseGroupsList, expense);
+            if (card is null || !card.IsVisible) return;
+            // margem extra embaixo para o cartão não colar na borda da área visível
+            card.BringIntoView(new Rect(0, 0, card.ActualWidth, card.ActualHeight + 8));
+        });
+    }
+
+    private static FrameworkElement? FindExpenseCard(DependencyObject parent, ExpenseEditorViewModel expense)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is ContentPresenter { Content: ExpenseEditorViewModel vm } presenter && ReferenceEquals(vm, expense))
+            {
+                return presenter;
+            }
+
+            var nested = FindExpenseCard(child, expense);
+            if (nested is not null)
+            {
+                return nested;
+            }
+        }
+
+        return null;
     }
 
     private void CompleteExpenseEdit(ExpenseEditorViewModel expense)

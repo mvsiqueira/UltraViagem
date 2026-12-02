@@ -421,6 +421,7 @@ A tela de gastos permite:
 - ativar/desativar um gasto por um controle visual de status no card;
 - ver no card o status de pagamento: "Quitado" (verde), "A pagar" ou "Falta X" (vermelho); gastos com valor zero não mostram status;
 - editar ou criar gastos expandindo o próprio card, sem abrir janela modal;
+- ao abrir um card para edição (ou criar um gasto), a lista rola o mínimo necessário para o card expandido ficar inteiro visível;
 - editar descrição, empresa, link, observações, preço unitário, taxas unitárias, pessoas, quantidade, moeda, cotação do item e valor pago;
 - acompanhar o subtotal convertido para a moeda base da viagem;
 - consultar totais e distribuição por categoria na aba de resumo;
