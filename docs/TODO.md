@@ -11,7 +11,6 @@
 ### App Windows
 
 - **Sincronizar My Maps**: detalhar o que deve ser sincronizado (o desktop já exibe o My Maps embutido via WebView2).
-- **Duplicar gasto**: ação para criar um gasto novo a partir de uma cópia de um existente.
 - **Selecionar o conteúdo do campo ao focar**: ao entrar num campo de edição, selecionar o texto todo para que digitar substitua o valor.
 - **Ao criar gasto, focar o campo nome**: o cursor já deve cair no campo do nome (descrição) do gasto novo.
 - **Pendência no roteiro — Android e PDF**: mostrar o selo "!" das atividades com pendência também no app Android e no PDF (no Windows já está feito; o Android já preserva o campo ao salvar).
@@ -48,6 +47,8 @@ O que falta para o app ficar completo como ferramenta de viagem:
 ## App Windows — melhorias
 
 - ✅ **Pendência no roteiro**: campo `hasPending` na atividade (Core; só gravado quando `true`), selo vermelho com "!" no canto superior esquerdo do bloco (dias e banco), tecla `P` para marcar/desmarcar a selecionada (fora da edição inline), cápsula no cabeçalho com o contador pendentes/total e botão `! Pendências` para marcar/desmarcar todas, com confirmação. Contador e botão consideram só os dias da versão ativa (o banco não está no roteiro). Duplicar versão, `Ctrl+D` e `Ctrl+V` preservam a marca. Não usa texto nem borda vermelha (o texto tem cor calculada para contraste e a borda vermelha indica sobreposição).
+- ✅ **Arrastar com Ctrl copia**: em tarefas, dicas, gastos e blocos do roteiro, arrastar com `Ctrl` copia o item em vez de movê-lo. Nas listas usa o efeito `Copy` do drag-and-drop do WPF (cursor com "+"); no roteiro (arraste feito à mão), o `Ctrl` pode ser pressionado/solto a qualquer momento: em modo cópia uma cópia (`CreateActivityCopy`) fica na posição de origem e o bloco segue o mouse; soltar no lugar de origem descarta a cópia. O cursor usa os cursores de arrastar do Windows (mover/copiar, recursos do `ole32.dll`, em `OleDragCursors.cs`).
+- ✅ **Duplicar gasto**: feito pelo arrasto com `Ctrl` (sem botão próprio, como nas outras telas). A cópia leva todos os dados, exceto o valor pago (zerado) (`AppViewModel.CopyExpense`).
 - ✅ **Ao abrir um gasto, rolar a tela se necessário**: ao entrar em edição (lápis, duplo clique ou `+ Novo Gasto`), a lista rola o mínimo para o card expandido ficar inteiro visível (`ScrollExpenseIntoView` em `MainWindow.xaml.cs`, após o layout).
 - ✅ **Gasto zerado não mostra status**: um gasto com subtotal 0 não exibe status de pagamento (antes aparecia "Quitado", porque o pendente também fica 0). `PaymentStatusLabel` em `AppViewModel.cs` retorna vazio quando `Subtotal == 0`. Corrigido também no app Android, onde o gasto zerado aparecia como "pendente" (`ExpenseRow.StatusLabel`).
 

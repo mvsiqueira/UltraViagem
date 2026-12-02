@@ -540,6 +540,39 @@ public sealed class AppViewModel : NotifyObject
         TasksChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>
+    /// Arrasto com Ctrl: cria uma cópia da tarefa na posição do alvo (antes dele se veio de baixo, depois se veio de cima,
+    /// como o arrasto normal). Sem alvo, a cópia vai para o fim. A cópia mantém título, notas e status.
+    /// </summary>
+    public TaskEditorViewModel CopyTask(TaskEditorViewModel source, int targetIndexInTasks)
+    {
+        var copy = TaskEditorViewModel.FromTask(source.ToTaskItem());
+        copy.Id = $"tarefa-{DateTime.Now:yyyyMMddHHmmssfff}";
+        copy.PropertyChanged += Task_PropertyChanged;
+
+        var target = targetIndexInTasks >= 0 && targetIndexInTasks < Tasks.Count ? Tasks[targetIndexInTasks] : null;
+        AllTasks.Insert(CopyInsertIndex(AllTasks, source, target), copy);
+
+        ApplyTaskFilter();
+        SelectedTask = copy;
+        RefreshSummary();
+        TasksChanged?.Invoke(this, EventArgs.Empty);
+        return copy;
+    }
+
+    /// <summary>
+    /// Índice onde inserir a cópia de <paramref name="source"/> solta sobre <paramref name="target"/>, imitando o arrasto
+    /// normal: vindo de cima, a cópia fica depois do alvo; vindo de baixo (ou soltando sobre o próprio item), antes/depois dele.
+    /// </summary>
+    private static int CopyInsertIndex<T>(IList<T> list, T source, T? target) where T : class
+    {
+        if (target is null) return list.Count;
+        var sourceIndex = list.IndexOf(source);
+        var targetIndex = list.IndexOf(target);
+        if (targetIndex < 0) return list.Count;
+        return sourceIndex >= 0 && sourceIndex <= targetIndex ? targetIndex + 1 : targetIndex;
+    }
+
     public void ApplyTasksToTrip()
     {
         if (_trip is null)
@@ -594,6 +627,22 @@ public sealed class AppViewModel : NotifyObject
         Tips.Move(oldIndex, newIndex);
         OverviewTips.ReplaceWith(Tips.Take(4));
         TipsChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>Arrasto com Ctrl: cria uma cópia da dica na posição do alvo (mesma regra do arrasto normal).</summary>
+    public LinkEditorViewModel CopyTip(LinkEditorViewModel source, int targetIndex)
+    {
+        var copy = LinkEditorViewModel.FromLink(source.ToLinkItem());
+        copy.Id = $"dica-{DateTime.Now:yyyyMMddHHmmssfff}";
+        copy.PropertyChanged += Tip_PropertyChanged;
+
+        var target = targetIndex >= 0 && targetIndex < Tips.Count ? Tips[targetIndex] : null;
+        Tips.Insert(CopyInsertIndex(Tips, source, target), copy);
+
+        OverviewTips.ReplaceWith(Tips.Take(4));
+        SelectedTip = copy;
+        TipsChanged?.Invoke(this, EventArgs.Empty);
+        return copy;
     }
 
     public void ApplyTipsToTrip()
@@ -1002,6 +1051,21 @@ public sealed class AppViewModel : NotifyObject
         ItineraryChanged?.Invoke(this, EventArgs.Empty);
     }
 
+    /// <summary>Cópia da atividade com Id novo, na mesma posição (slot/duração). Não a insere em nenhum dia/banco.</summary>
+    public ItineraryActivityViewModel CreateActivityCopy(ItineraryActivityViewModel source) => new()
+    {
+        Id = $"act-{Guid.NewGuid():N}",
+        Title = source.Title,
+        Type = source.Type,
+        Color = source.Color,
+        Icon = source.Icon,
+        Details = source.Details,
+        AdditionalData = source.AdditionalData,
+        HasPending = source.HasPending,
+        DurationSlots = source.DurationSlots,
+        StartSlot = source.StartSlot
+    };
+
     public void CopySelectedActivity()
     {
         if (SelectedActivity is null) return;
@@ -1010,19 +1074,8 @@ public sealed class AppViewModel : NotifyObject
         var bankRow = day is null ? FindBankRowForActivity(source) : null;
         if (day is null && bankRow is null) return;
 
-        var copy = new ItineraryActivityViewModel
-        {
-            Id = $"act-{Guid.NewGuid():N}",
-            Title = source.Title,
-            Type = source.Type,
-            Color = source.Color,
-            Icon = source.Icon,
-            Details = source.Details,
-            AdditionalData = source.AdditionalData,
-            HasPending = source.HasPending,
-            DurationSlots = source.DurationSlots,
-            StartSlot = Math.Clamp(source.StartSlot + source.DurationSlots, 0, ItinerarySlotsPerDay - source.DurationSlots)
-        };
+        var copy = CreateActivityCopy(source);
+        copy.StartSlot = Math.Clamp(source.StartSlot + source.DurationSlots, 0, ItinerarySlotsPerDay - source.DurationSlots);
         if (day is not null) day.Activities.Add(copy);
         else bankRow!.Activities.Add(copy);
         SelectedActivity = copy;
@@ -1173,6 +1226,25 @@ public sealed class AppViewModel : NotifyObject
         SelectedExpense = expense;
         RefreshBudget();
         ExpensesChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// Arrasto com Ctrl: cria uma cópia do gasto (mesma categoria, valores, moeda, cotação etc.) na posição do alvo,
+    /// com a mesma regra do arrasto normal.
+    /// O valor pago não é copiado: a cópia começa sem pagamento.
+    /// </summary>
+    public ExpenseEditorViewModel CopyExpense(ExpenseEditorViewModel source, ExpenseEditorViewModel? target)
+    {
+        var copy = ExpenseEditorViewModel.FromExpense(source.ToExpenseItem());
+        copy.Id = $"gasto-{DateTime.Now:yyyyMMddHHmmssfff}";
+        copy.PaidAmount = 0;
+
+        copy.PropertyChanged += Expense_PropertyChanged;
+        Expenses.Insert(CopyInsertIndex(Expenses, source, target), copy);
+        SelectedExpense = copy;
+        RefreshBudget();
+        ExpensesChanged?.Invoke(this, EventArgs.Empty);
+        return copy;
     }
 
     public void DeleteSelectedExpense()
@@ -2313,6 +2385,10 @@ public sealed class ItineraryActivityViewModel : NotifyObject
     public bool IsDimmed { get => _isDimmed; set => SetField(ref _isDimmed, value); }
     public bool IsOverlapping { get => _isOverlapping; set => SetField(ref _isOverlapping, value); }
     public bool HasPending { get => _hasPending; set => SetField(ref _hasPending, value); }
+
+    private bool _isDragging;
+    /// <summary>Bloco sendo arrastado: fica por cima dos demais (Panel.ZIndex). Só de tela, não é gravado.</summary>
+    public bool IsDragging { get => _isDragging; set => SetField(ref _isDragging, value); }
     public bool HasDetails => !string.IsNullOrWhiteSpace(_details);
 
     /// <summary>Ícone para exibição compacta: usa o emoji do campo Icon, ou um fallback por tipo.</summary>

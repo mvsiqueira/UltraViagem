@@ -2322,6 +2322,8 @@
                   SizeChanged="ItineraryTimeline_SizeChanged"
                   PreviewMouseLeftButtonDown="ItineraryPanel_MouseDown"
                   PreviewKeyDown="ItineraryPanel_PreviewKeyDown"
+                  PreviewKeyUp="ItineraryPanel_PreviewKeyUp"
+                  PreviewMouseLeftButtonUp="ItineraryPanel_PreviewMouseLeftButtonUp"
                   PreviewMouseWheel="ItineraryPanel_PreviewMouseWheel">
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
@@ -2657,6 +2659,13 @@
                                                             <Style TargetType="ContentPresenter">
                                                                 <Setter Property="Canvas.Left" Value="{Binding CanvasLeft}" />
                                                                 <Setter Property="Canvas.Top" Value="4" />
+                                                                <Setter Property="Panel.ZIndex" Value="0" />
+                                                                <Style.Triggers>
+                                                                    <!-- Bloco sendo arrastado fica por cima dos demais -->
+                                                                    <DataTrigger Binding="{Binding IsDragging}" Value="True">
+                                                                        <Setter Property="Panel.ZIndex" Value="100" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
                                                             </Style>
                                                         </ItemsControl.ItemContainerStyle>
                                                         <ItemsControl.ItemTemplate>
@@ -3086,6 +3095,13 @@
                                                                     <Style TargetType="ContentPresenter">
                                                                         <Setter Property="Canvas.Left" Value="{Binding CanvasLeft}" />
                                                                         <Setter Property="Canvas.Top" Value="4" />
+                                                                        <Setter Property="Panel.ZIndex" Value="0" />
+                                                                        <Style.Triggers>
+                                                                            <!-- Bloco sendo arrastado fica por cima dos demais -->
+                                                                            <DataTrigger Binding="{Binding IsDragging}" Value="True">
+                                                                                <Setter Property="Panel.ZIndex" Value="100" />
+                                                                            </DataTrigger>
+                                                                        </Style.Triggers>
                                                                     </Style>
                                                                 </ItemsControl.ItemContainerStyle>
                                                                 <ItemsControl.ItemTemplate>

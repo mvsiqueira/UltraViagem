@@ -122,6 +122,7 @@ Na tela de tarefas:
 - rejeitar restaura os valores anteriores (ou descarta a tarefa se ela acabou de ser criada);
 - excluir remove a tarefa imediatamente e salva;
 - é possível reordenar as tarefas com drag-and-drop dentro da lista;
+- arrastar com `Ctrl` pressionado copia a tarefa (cursor com "+"): a cópia, com título, notas e status, entra onde for solta;
 - botão `Salvar Tarefas` no rodapé da tela.
 
 ## Dicas
@@ -147,6 +148,7 @@ Na tela de dicas:
 - duplo clique no espaço do nome ou texto/link entra em edição;
 - cada card tem ação para excluir;
 - é possível reordenar as dicas com drag-and-drop dentro da lista;
+- arrastar com `Ctrl` pressionado copia a dica (cursor com "+"): a cópia entra onde for solta;
 - botão `Salvar Dicas`;
 - autosave em alterações.
 
@@ -271,6 +273,9 @@ As atividades são blocos coloridos absolutos sobre o canvas. A cor de fundo é 
 - **Redimensionar**: clicar e arrastar na borda direita do bloco (área de ~10 px) altera o `DurationSlots`.
 - **Mover entre dias**: arrastar um bloco sobre outro dia (destaque em azul) o transfere para aquele dia com recálculo do slot de destino.
 - **Mover entre banco e dia**: arrastar um bloco do banco para um dia (ou vice-versa) o transfere entre os contextos.
+- **Copiar arrastando**: com `Ctrl` pressionado durante o arraste (antes ou depois de começar, como nas outras telas), uma cópia do bloco (mesmos dados, inclusive a pendência) fica na posição de origem e o bloco arrastado vai para onde for solto — no mesmo dia, para outro dia ou para o banco. Soltar o `Ctrl` antes de soltar o mouse volta a ser mover. Soltar o bloco exatamente na posição de origem descarta a cópia.
+- **Empilhamento**: o bloco arrastado (movido ou copiado) fica sempre por cima dos demais, durante o arraste e depois de solto — se cair sobre um bloco existente, é o que fica visível.
+- **Cursor do arraste**: o arraste de blocos usa os cursores padrão de arrastar do Windows — mover, ou copiar (com "+") quando o `Ctrl` está pressionado —, os mesmos das listas de tarefas, dicas e gastos.
 - Os valores são clamped para não ultrapassar os limites do dia.
 - Ao soltar o botão do mouse, o roteiro é salvo automaticamente.
 
@@ -416,6 +421,7 @@ A tela de gastos permite:
 - navegar por abas de itens, resumo e Moedas;
 - visualizar gastos como cards compactos agrupados por categoria, como transporte, hospedagem, passeios e outros;
 - reordenar gastos dentro da mesma categoria com drag-and-drop;
+- arrastar um gasto com `Ctrl` pressionado copia o gasto (cursor com "+"): a cópia entra onde for solta, na mesma categoria, com todos os dados exceto o valor pago (começa zerado); é a forma de duplicar um gasto, como nas outras telas;
 - reordenar categorias inteiras com drag-and-drop pelo cabeçalho do grupo;
 - selecionar um card alterando o fundo do próprio card;
 - ativar/desativar um gasto por um controle visual de status no card;

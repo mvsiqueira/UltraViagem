@@ -54,6 +54,9 @@ public partial class MainWindow : Window
     private int _activityOriginSlot;
     private int _activityOriginDuration;
     private bool _activityDragMoved;
+    private bool _activityDragStarted;                     // passou do limiar de arrasto
+    private ItineraryActivityViewModel? _activityCopyLeftBehind; // arrasto com Ctrl: cópia deixada na posição de origem
+    private int _activityDownSlot;                         // slot do bloco no início do arrasto
     private ItineraryDayViewModel? _activityCurrentDay;     // container visual atual durante drag
     private BankRowViewModel? _activityCurrentBankRow;
 
@@ -527,7 +530,7 @@ public partial class MainWindow : Window
         }
         else if (_viewModel.SelectedExpense is { IsEditing: false })
         {
-            System.Windows.DragDrop.DoDragDrop(ExpenseGroupsList, _viewModel.SelectedExpense, System.Windows.DragDropEffects.Move);
+            System.Windows.DragDrop.DoDragDrop(ExpenseGroupsList, _viewModel.SelectedExpense, System.Windows.DragDropEffects.Move | System.Windows.DragDropEffects.Copy);
         }
     }
 
@@ -543,7 +546,7 @@ public partial class MainWindow : Window
             var sourceGroup = _viewModel.ExpenseGroups.FirstOrDefault(g => g.Items.Contains(expense));
             var targetGroup = FindExpenseCategoryGroup(e.OriginalSource as DependencyObject);
             e.Effects = sourceGroup is not null && targetGroup is not null && ReferenceEquals(sourceGroup, targetGroup)
-                ? System.Windows.DragDropEffects.Move
+                ? MoveOrCopyEffect(e)
                 : System.Windows.DragDropEffects.None;
         }
         else
@@ -579,13 +582,30 @@ public partial class MainWindow : Window
                 var targetGroup = _viewModel.ExpenseGroups.FirstOrDefault(g => g.Items.Contains(targetExpense));
                 if (sourceGroup is not null && ReferenceEquals(sourceGroup, targetGroup))
                 {
-                    _viewModel.MoveExpense(expense, targetExpense);
+                    if (IsCopyDrag(e))
+                    {
+                        _viewModel.CopyExpense(expense, targetExpense);
+                        SaveExpensesInternal("Gasto copiado e salvo.");
+                    }
+                    else
+                    {
+                        _viewModel.MoveExpense(expense, targetExpense);
+                    }
                 }
             }
 
             e.Handled = true;
         }
     }
+
+    // Arrasto com Ctrl pressionado copia o item em vez de movê-lo (tarefas, dicas, gastos).
+    // O efeito Copy faz o Windows mostrar o "+" no cursor.
+    private static bool IsCopyDrag(System.Windows.DragEventArgs e) =>
+        e.KeyStates.HasFlag(System.Windows.DragDropKeyStates.ControlKey)
+        && e.AllowedEffects.HasFlag(System.Windows.DragDropEffects.Copy);
+
+    private static System.Windows.DragDropEffects MoveOrCopyEffect(System.Windows.DragEventArgs e) =>
+        IsCopyDrag(e) ? System.Windows.DragDropEffects.Copy : System.Windows.DragDropEffects.Move;
 
     private static ExpenseCategoryGroupViewModel? FindExpenseCategoryGroup(DependencyObject? current)
     {
@@ -1027,13 +1047,13 @@ public partial class MainWindow : Window
             return;
         }
 
-        System.Windows.DragDrop.DoDragDrop(TasksList, _viewModel.SelectedTask, System.Windows.DragDropEffects.Move);
+        System.Windows.DragDrop.DoDragDrop(TasksList, _viewModel.SelectedTask, System.Windows.DragDropEffects.Move | System.Windows.DragDropEffects.Copy);
     }
 
     private void TasksList_DragOver(object sender, System.Windows.DragEventArgs e)
     {
         e.Effects = e.Data.GetDataPresent(typeof(TaskEditorViewModel))
-            ? System.Windows.DragDropEffects.Move
+            ? MoveOrCopyEffect(e)
             : System.Windows.DragDropEffects.None;
         e.Handled = true;
     }
@@ -1052,7 +1072,8 @@ public partial class MainWindow : Window
         }
 
         var targetIndex = GetTaskDropIndex(e.OriginalSource);
-        _viewModel.MoveTask(task, targetIndex);
+        if (IsCopyDrag(e)) _viewModel.CopyTask(task, targetIndex);
+        else               _viewModel.MoveTask(task, targetIndex);
         e.Handled = true;
     }
 
@@ -1260,6 +1281,16 @@ public partial class MainWindow : Window
     private void TipsList_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         _tipDragStartPoint = e.GetPosition(null);
+
+        // Com Ctrl, o ListBox desmarcaria o item já selecionado (e o arrasto-cópia não começaria).
+        // Seleciona o item clicado e impede o comportamento padrão.
+        if (Keyboard.Modifiers.HasFlag(ModifierKeys.Control)
+            && FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject)?.DataContext is LinkEditorViewModel { IsEditing: false } tip)
+        {
+            _viewModel.SelectedTip = tip;
+            TipsList.Focus();
+            e.Handled = true;
+        }
     }
 
     private void TipsList_PreviewMouseMove(object sender, System.Windows.Input.MouseEventArgs e)
@@ -1276,13 +1307,13 @@ public partial class MainWindow : Window
             return;
         }
 
-        System.Windows.DragDrop.DoDragDrop(TipsList, _viewModel.SelectedTip, System.Windows.DragDropEffects.Move);
+        System.Windows.DragDrop.DoDragDrop(TipsList, _viewModel.SelectedTip, System.Windows.DragDropEffects.Move | System.Windows.DragDropEffects.Copy);
     }
 
     private void TipsList_DragOver(object sender, System.Windows.DragEventArgs e)
     {
         e.Effects = e.Data.GetDataPresent(typeof(LinkEditorViewModel))
-            ? System.Windows.DragDropEffects.Move
+            ? MoveOrCopyEffect(e)
             : System.Windows.DragDropEffects.None;
         e.Handled = true;
     }
@@ -1301,7 +1332,8 @@ public partial class MainWindow : Window
         }
 
         var targetIndex = GetTipDropIndex(e.OriginalSource);
-        _viewModel.MoveTip(tip, targetIndex);
+        if (IsCopyDrag(e)) _viewModel.CopyTip(tip, targetIndex);
+        else               _viewModel.MoveTip(tip, targetIndex);
         e.Handled = true;
     }
 
@@ -2931,6 +2963,13 @@ public partial class MainWindow : Window
     {
         if (_typeComboOpen) return;
 
+        // Ctrl pressionado no meio do arrasto de um bloco: passa a copiar (sem precisar mover o mouse)
+        if (e.Key is Key.LeftCtrl or Key.RightCtrl && _draggingActivity is not null && _activityDragStarted)
+        {
+            UpdateActivityCopyMode(true);
+            return;
+        }
+
         // Atalhos de teclado do roteiro (apenas fora de campos de texto)
         bool focusedOnText = System.Windows.Input.Keyboard.FocusedElement is System.Windows.Controls.Primitives.TextBoxBase;
         if (!focusedOnText)
@@ -3307,6 +3346,9 @@ public partial class MainWindow : Window
         _activityOriginSlot = activity.StartSlot;
         _activityOriginDuration = activity.DurationSlots;
         _activityDragMoved = false;
+        _activityDragStarted = false;
+        _activityCopyLeftBehind = null;
+        _activityDownSlot = activity.StartSlot;
         _activityCurrentDay = _activitySourceDay;
         _activityCurrentBankRow = _activitySourceBankRow;
 
@@ -3333,6 +3375,20 @@ public partial class MainWindow : Window
             return;
 
         var currentPos = e.GetPosition(null);
+
+        // Início do arrasto: passou do limiar em qualquer direção.
+        if (!_activityDragStarted
+            && (Math.Abs(currentPos.X - _activityDragOriginPoint.X) > 3 || Math.Abs(currentPos.Y - _activityDragOriginPoint.Y) > 3))
+        {
+            _activityDragStarted = true;
+            _activityDragMoved = true;
+            if (_draggingActivity is not null) _draggingActivity.IsDragging = true; // desenhado por cima durante o arraste
+        }
+
+        // Mover ou copiar conforme o Ctrl (pode ser pressionado/solto a qualquer momento, como nas outras telas)
+        if (_draggingActivity is not null && _activityDragStarted)
+            UpdateActivityCopyMode(Keyboard.Modifiers.HasFlag(ModifierKeys.Control));
+
         var delta = currentPos.X - _activityDragOriginPoint.X;
         if (Math.Abs(delta) > 3) _activityDragMoved = true;
 
@@ -3433,9 +3489,68 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
+    // Arrasto de bloco com Ctrl = copiar. Em modo cópia, uma cópia fica na posição de origem (dia/banco e slot do início
+    // do arrasto) enquanto o bloco segue o mouse; soltar o Ctrl no meio do arrasto remove a cópia e volta a ser mover.
+    // O cursor acompanha: mover ou copiar ("+"), os mesmos do drag-and-drop das outras telas.
+    private void UpdateActivityCopyMode(bool copy)
+    {
+        if (_draggingActivity is null || !_activityDragStarted) return;
+
+        var origin = _activitySourceDay?.Activities ?? _activitySourceBankRow?.Activities;
+        if (copy && _activityCopyLeftBehind is null && origin is not null)
+        {
+            var leftBehind = _viewModel.CreateActivityCopy(_draggingActivity);
+            leftBehind.StartSlot = _activityDownSlot;
+            leftBehind.DurationSlots = _activityOriginDuration;
+            origin.Insert(0, leftBehind); // índice 0: desenhado por baixo do bloco arrastado
+            _activityCopyLeftBehind = leftBehind;
+        }
+        else if (!copy && _activityCopyLeftBehind is not null)
+        {
+            origin?.Remove(_activityCopyLeftBehind);
+            _activityCopyLeftBehind = null;
+        }
+
+        Mouse.OverrideCursor = _activityCopyLeftBehind is not null ? OleDragCursors.Copy : OleDragCursors.Move;
+    }
+
+    // Garantia: o cursor de arrasto nunca fica preso se o botão for solto fora de um bloco.
+    private void ItineraryPanel_PreviewMouseLeftButtonUp(object sender, MouseButtonEventArgs e)
+    {
+        if (ReferenceEquals(Mouse.OverrideCursor, OleDragCursors.Move) || ReferenceEquals(Mouse.OverrideCursor, OleDragCursors.Copy))
+            Mouse.OverrideCursor = null;
+    }
+
+    private void ItineraryPanel_PreviewKeyUp(object sender, System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key is Key.LeftCtrl or Key.RightCtrl && _draggingActivity is not null && _activityDragStarted)
+            UpdateActivityCopyMode(false);
+    }
+
     private void ActivityBlock_MouseUp(object sender, MouseButtonEventArgs e)
     {
+        Mouse.OverrideCursor = null;
         var moved = _activityDragMoved;
+        var copied = _activityCopyLeftBehind is not null;
+
+        // Arrasto-cópia que terminou no mesmo lugar de origem: descarta a cópia (nada muda).
+        if (_activityCopyLeftBehind is not null && _draggingActivity is not null
+            && _activityCurrentDay == _activitySourceDay && _activityCurrentBankRow == _activitySourceBankRow
+            && _draggingActivity.StartSlot == _activityDownSlot)
+        {
+            _activitySourceDay?.Activities.Remove(_activityCopyLeftBehind);
+            _activitySourceBankRow?.Activities.Remove(_activityCopyLeftBehind);
+            moved = false;
+            copied = false;
+        }
+        _activityCopyLeftBehind = null;
+        _activityDragStarted = false;
+
+        // O bloco solto fica por cima de qualquer bloco que já ocupe o lugar: vai para o fim da coleção
+        // do dia/banco (a ordem define o empilhamento no Canvas e é a mesma gravada no trip.json).
+        var dropped = _draggingActivity;
+        var droppedContainer = _activityCurrentDay?.Activities ?? _activityCurrentBankRow?.Activities;
+        if (dropped is not null) dropped.IsDragging = false;
 
         if (_activityDragTargetDay != null) _activityDragTargetDay.IsDragTarget = false;
         if (_activityDragTargetBankRow != null) _activityDragTargetBankRow.IsDragTarget = false;
@@ -3451,10 +3566,19 @@ public partial class MainWindow : Window
 
         ((FrameworkElement)sender).ReleaseMouseCapture();
 
+        if (moved && dropped is not null && droppedContainer is not null)
+        {
+            var index = droppedContainer.IndexOf(dropped);
+            if (index >= 0 && index < droppedContainer.Count - 1)
+                droppedContainer.Move(index, droppedContainer.Count - 1);
+        }
+
         // A movimentação cross-container já ocorreu em tempo real no MouseMove;
         // basta salvar se houve drag ou resize.
         if (moved)
-            SaveItineraryInternal($"Roteiro atualizado às {DateTime.Now:HH:mm}.");
+            SaveItineraryInternal(copied
+                ? $"Atividade copiada às {DateTime.Now:HH:mm}."
+                : $"Roteiro atualizado às {DateTime.Now:HH:mm}.");
 
         e.Handled = true;
     }
