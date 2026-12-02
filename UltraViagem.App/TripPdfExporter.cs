@@ -16,6 +16,7 @@ public static class TripPdfExporter
     private const string TextMuted   = "#6B7280";
     private const string RowAlt      = "#F9FAFB";
     private const string BorderColor = "#E5E7EB";
+    private const string PendingRed  = "#DC2626";
 
     public static void Export(Trip trip, string outputPath)
     {
@@ -203,16 +204,25 @@ public static class TripPdfExporter
                            row.RelativeItem(dur)
                               .Background(act.Color)
                               .BorderLeft(0.5f).BorderColor(BorderColor)
-                              .Padding(2).AlignCenter().AlignMiddle()
-                              .Column(c =>
+                              .Layers(layers =>
                               {
-                                  c.Item().AlignCenter()
-                                          .Text(act.Title).FontSize(actFontSize)
-                                          .FontColor(ContrastColor(act.Color));
-                                  if (!string.IsNullOrWhiteSpace(act.Details))
-                                      c.Item().AlignCenter()
-                                              .Text(act.Details).FontSize(detailFontSize)
-                                              .FontColor(ContrastColor(act.Color));
+                                  layers.PrimaryLayer()
+                                        .Padding(2).AlignCenter().AlignMiddle()
+                                        .Column(c =>
+                                        {
+                                            c.Item().AlignCenter()
+                                                    .Text(act.Title).FontSize(actFontSize)
+                                                    .FontColor(ContrastColor(act.Color));
+                                            if (!string.IsNullOrWhiteSpace(act.Details))
+                                                c.Item().AlignCenter()
+                                                        .Text(act.Details).FontSize(detailFontSize)
+                                                        .FontColor(ContrastColor(act.Color));
+                                        });
+
+                                  // Selo de pendência no canto superior esquerdo (como no app)
+                                  if (act.HasPending)
+                                      layers.Layer().AlignLeft().AlignTop().Padding(1.5f)
+                                            .Element(b => PendingBadge(b, 8f));
                               });
 
                            slot = start + dur;
@@ -260,12 +270,27 @@ public static class TripPdfExporter
                         actCol.Item().PaddingBottom(2).Row(row =>
                         {
                             row.ConstantItem(70).Text(act.Type).FontSize(8).FontColor(TextMuted);
-                            row.RelativeItem().Text(act.Title).FontSize(9);
+                            row.RelativeItem().Row(title =>
+                            {
+                                if (act.HasPending)
+                                    title.AutoItem().PaddingRight(4).AlignMiddle().Element(b => PendingBadge(b, 9f));
+                                title.RelativeItem().Text(act.Title).FontSize(9);
+                            });
                         });
                     }
                 });
             }
         });
+    }
+
+    /// <summary>Selo de pendência: círculo vermelho com "!" branco (mesmo visual do bloco no app).</summary>
+    private static void PendingBadge(IContainer container, float size)
+    {
+        container.Width(size).Height(size)
+                 .CornerRadius(size / 2).Background(PendingRed)
+                 .Border(0.5f).BorderColor("#FFFFFF")
+                 .AlignCenter().AlignMiddle()
+                 .Text("!").FontSize(size * 0.72f).Bold().FontColor("#FFFFFF").LineHeight(1f);
     }
 
     private static void TaskRow(IContainer container, TaskItem task)

@@ -358,13 +358,13 @@ Os botões `−` e `+` no cabeçalho do painel alteram a largura em pixels de ca
 
 ## Exportação PDF
 
-O botão **Exportar PDF** na Visão Geral abre um diálogo de salvar. Após confirmação, gera um PDF com todas as seções da viagem e abre automaticamente no visualizador padrão do sistema.
+O botão **Exportar PDF** na Visão Geral abre um diálogo de salvar, sugerindo como nome de arquivo o nome atual da viagem (ex.: `2027-01 Tailândia.pdf`; caracteres proibidos em nomes de arquivo viram espaço). Após confirmação, gera um PDF com todas as seções da viagem e abre automaticamente no visualizador padrão do sistema.
 
 O PDF é gerado via **QuestPDF** (Community License) e contém as seguintes seções, nesta ordem:
 
 ### Roteiro
 
-Lista os dias da versão ativa com data, resumo e atividades ordenadas por slot. Cada dia exibe tipo e título de cada atividade.
+Lista os dias da versão ativa com data, resumo e atividades ordenadas por slot. Cada dia exibe tipo e título de cada atividade. Atividades com pendência exibem o selo vermelho com "!" antes do título.
 
 ### Roteiro Detalhado
 
@@ -375,6 +375,7 @@ Página **landscape (A4)**. Uma página por versão de roteiro.
 - Cada atividade ocupa largura proporcional à sua duração em slots.
 - A cor do texto do bloco é calculada automaticamente (preto ou branco) para contraste com a cor de fundo da atividade.
 - Título e campo Detalhes são exibidos no bloco (se preenchidos), centralizados.
+- Atividades com pendência exibem o selo vermelho com "!" no canto superior esquerdo do bloco, como no app.
 - Slots vazios aparecem em cinza claro.
 
 ### Dicas
@@ -563,4 +564,4 @@ Vale para viagens no Google Drive e no OneDrive. Viagens no armazenamento intern
 
 ## Exportação PDF (Android)
 
-**Exportar PDF**, no menu lateral, gera as mesmas seções do PDF do desktop (Roteiro, Roteiro Detalhado, Dicas, Gastos, Orçamento Detalhado e Tarefas) e abre o compartilhamento do Android, para salvar ou enviar. O layout é equivalente ao do desktop, mas gerado por outro motor de PDF, então não é idêntico byte a byte.
+**Exportar PDF**, no menu lateral, gera as mesmas seções do PDF do desktop (Roteiro, Roteiro Detalhado, Dicas, Gastos, Orçamento Detalhado e Tarefas) e abre o compartilhamento do Android, para salvar ou enviar. O arquivo leva o nome atual da viagem, como no desktop. O layout é equivalente ao do desktop, mas gerado por outro motor de PDF, então não é idêntico byte a byte.

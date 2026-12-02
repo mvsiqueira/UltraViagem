@@ -19,7 +19,7 @@ O arquivo é serializado em **camelCase**, indentado, com campos nulos omitidos 
 | Campo | Tipo | Default | Descrição |
 |-------|------|---------|-----------|
 | `schemaVersion` | `int` | `1` | Versão do schema. Reservado para migrações futuras. |
-| `id` | `string` | `""` | Identificador da viagem — igual ao nome da pasta (ex.: `2024-11-patagonia`). |
+| `id` | `string` | `""` | Identificador da viagem, gerado na criação a partir do nome da pasta (ex.: `2024-11-patagonia`). Não muda ao renomear a viagem ou a pasta; o app localiza a viagem pela pasta e o nome do PDF vem do `title`. |
 | `title` | `string` | `""` | Nome exibido da viagem. |
 | `startDate` | `string\|null` | `null` | Data de início no formato `yyyy-MM-dd`. |
 | `endDate` | `string\|null` | `null` | Data de término no formato `yyyy-MM-dd`. |

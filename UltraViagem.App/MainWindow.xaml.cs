@@ -1390,7 +1390,7 @@ public partial class MainWindow : Window
         {
             Title = "Exportar PDF",
             Filter = "PDF|*.pdf",
-            FileName = $"{trip.Id}.pdf"
+            FileName = trip.SuggestedPdfFileName()
         };
 
         if (dialog.ShowDialog(this) != true) return;

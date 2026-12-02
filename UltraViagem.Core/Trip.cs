@@ -24,6 +24,23 @@ public sealed class Trip
     public List<ExpenseItem> Expenses { get; set; } = [];
     public List<CurrencyRateItem> CurrencyRates { get; set; } = [];
     public List<AttachmentItem> Attachments { get; set; } = [];
+
+    /// <summary>
+    /// Nome de arquivo sugerido ao exportar o PDF: o nome (título) atual da viagem, trocando por espaço os caracteres
+    /// proibidos em nomes de arquivo (Windows/Android). Não usa o Id, que é fixado na criação e não acompanha
+    /// renomeações. Sem título, cai para o Id e, por fim, "viagem".
+    /// </summary>
+    public string SuggestedPdfFileName()
+    {
+        const string invalid = "\\/:*?\"<>|";
+        var invalidOs = Path.GetInvalidFileNameChars();
+        var chars = (Title ?? "")
+            .Select(c => invalid.Contains(c) || invalidOs.Contains(c) || char.IsControl(c) ? ' ' : c)
+            .ToArray();
+        var name = string.Join(' ', new string(chars).Split(' ', StringSplitOptions.RemoveEmptyEntries)).TrimEnd('.', ' ');
+        if (string.IsNullOrWhiteSpace(name)) name = string.IsNullOrWhiteSpace(Id) ? "viagem" : Id;
+        return name + ".pdf";
+    }
 }
 
 public sealed class ItineraryVersion

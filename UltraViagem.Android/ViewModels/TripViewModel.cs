@@ -349,8 +349,7 @@ public sealed class TripViewModel : BindableObject
 
     public async Task<string> ExportPdfAsync()
     {
-        var safe = string.IsNullOrWhiteSpace(Trip.Id) ? "viagem" : Trip.Id;
-        var path = Path.Combine(FileSystem.CacheDirectory, $"{safe}.pdf");
+        var path = Path.Combine(FileSystem.CacheDirectory, Trip.SuggestedPdfFileName());
         await Task.Run(() => Services.AndroidPdfExporter.Export(Trip, path));
         return path;
     }
