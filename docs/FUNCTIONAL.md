@@ -5,6 +5,14 @@ Este documento cobre os dois aplicativos, que trabalham sobre as mesmas pastas e
 - **App Windows** (`UltraViagem.App`): todas as seções abaixo, até "Orçamento".
 - **App Android** (`UltraViagem.Android`): seção [App Android](#app-android), no final.
 
+## Campos De Texto
+
+Em todo o app Windows, os campos de texto editáveis (de uma ou de várias linhas) selecionam o conteúdo inteiro ao receber o foco por `Tab` ou ao abrir uma edição (quando o cursor já cai no campo), para que digitar substitua o valor.
+
+- O foco por clique não seleciona: o clique posiciona o cursor ou seleciona com arraste, normalmente. Clique triplo seleciona tudo.
+- Campos somente leitura ficam de fora.
+- Implementado em `App.xaml.cs` (tratadores de classe para `TextBox`).
+
 ## Menu Lateral (Sidebar)
 
 A sidebar é colapsável: clicar no logo + nome do app alterna entre o modo expandido (220 px) e o modo colapsado (68 px) com animação suave.
