@@ -2,17 +2,18 @@
 
 # Pendências
 
-## Prioridade Alta
+## App Windows
 
-- **App Android — Rever gastos (casas decimais e foco nos campos)**: revisar a formatação de casas decimais (valores) e o comportamento de foco/teclado ao editar os campos no `ExpenseEditPage` (ordem de foco, tipo de teclado numérico, seleção do conteúdo ao focar).
-- **App Android — Sincronizar My Maps**: hoje o bloco Mapa só abre o link do My Maps no navegador. Avaliar sincronizar/refletir o mapa (ex.: exibir embutido numa WebView como no desktop e/ou manter a URL/versão em dia).
+- **Sincronizar My Maps**: a detalhar o que deve ser sincronizado (o desktop já exibe o My Maps embutido via WebView2).
 
-### App Windows
+## App Android
 
-- **Sincronizar My Maps**: detalhar o que deve ser sincronizado (o desktop já exibe o My Maps embutido via WebView2).
-- **Pendência no roteiro — Android**: mostrar o selo "!" das atividades com pendência no app Android, na tela e no PDF gerado pelo celular (no Windows, app e PDF já estão feitos; o Android já preserva o campo ao salvar).
+- **Testar no aparelho as mudanças recentes** (teste em lote): gasto com valor zero sem status de pagamento e nome do PDF pelo nome da viagem. A versão com essas correções ainda não foi instalada no celular.
+- **Pendência no roteiro**: mostrar o selo "!" das atividades com pendência na tela do Roteiro e no PDF gerado pelo celular (no Windows, app e PDF já estão feitos; o Android já preserva o campo `hasPending` ao salvar).
+- **Rever gastos (casas decimais e foco nos campos)**: revisar a formatação de casas decimais (valores) e o comportamento de foco/teclado ao editar os campos no `ExpenseEditPage` (ordem de foco, tipo de teclado numérico, seleção do conteúdo ao focar).
+- **Sincronizar My Maps**: hoje o bloco Mapa só abre o link do My Maps no navegador. Avaliar sincronizar/refletir o mapa (ex.: exibir embutido numa WebView como no desktop e/ou manter a URL/versão em dia).
 
-## Demais pendências do app Android
+### Demais pendências do app Android
 
 O que falta para o app ficar completo como ferramenta de viagem:
 
@@ -28,7 +29,6 @@ O que falta para o app ficar completo como ferramenta de viagem:
 
 ## Transversais
 
-- Separar Core em biblioteca compartilhada.
 - Avaliar sincronização multi-dispositivo (edição offline com sincronização posterior ficou fora do escopo do uso offline do Android, por decisão).
 
 ## Dívidas Técnicas
@@ -41,18 +41,29 @@ O que falta para o app ficar completo como ferramenta de viagem:
 
 # Concluído
 
-## App Windows — melhorias
+## App Windows — melhorias (levantadas após o uso numa viagem)
+
+### Roteiro
 
 - ✅ **Pendência no roteiro**: campo `hasPending` na atividade (Core; só gravado quando `true`), selo vermelho com "!" no canto superior esquerdo do bloco (dias e banco), tecla `P` para marcar/desmarcar a selecionada (fora da edição inline), cápsula no cabeçalho com o contador pendentes/total e botão `! Pendências` para marcar/desmarcar todas, com confirmação. Contador e botão consideram só os dias da versão ativa (o banco não está no roteiro). Duplicar versão, `Ctrl+D` e `Ctrl+V` preservam a marca. Não usa texto nem borda vermelha (o texto tem cor calculada para contraste e a borda vermelha indica sobreposição).
-- ✅ **Enter nos campos numéricos do gasto**: aceitar a edição com `Enter` perdia o valor digitado em preço, taxas, cotação e valor pago (binding por `LostFocus`, e o campo ainda estava focado). `CompleteExpenseEdit` agora grava o campo focado antes de fechar; `RejectExpenseEdit` descarta o texto pendente, para o `Esc` não gravar o valor digitado ao fechar.
-- ✅ **Nome do PDF pelo nome da viagem**: a exportação (Windows e Android) sugere o arquivo com o `title` atual da viagem, e não mais com o `id`, que é fixado na criação e não acompanha renomeações (`Trip.SuggestedPdfFileName` no Core).
 - ✅ **Pendência no PDF (Windows)**: o selo vermelho "!" aparece antes do título na página Roteiro e no canto superior esquerdo do bloco no Roteiro Detalhado (`TripPdfExporter.PendingBadge`).
+
+### Edição (tarefas, dicas, gastos e roteiro)
+
+- ✅ **Arrastar com Ctrl copia**: em tarefas, dicas, gastos e blocos do roteiro, arrastar com `Ctrl` copia o item em vez de movê-lo. Nas listas usa o efeito `Copy` do drag-and-drop do WPF (cursor com "+"); no roteiro (arraste feito à mão), o `Ctrl` pode ser pressionado/solto a qualquer momento: em modo cópia uma cópia (`CreateActivityCopy`) fica na posição de origem e o bloco segue o mouse; soltar no lugar de origem descarta a cópia. O cursor usa os cursores de arrastar do Windows (mover/copiar, recursos do `ole32.dll`, em `OleDragCursors.cs`).
 - ✅ **Focar o campo nome ao criar/abrir um item**: em tarefas, dicas, gastos e atividades (dia e banco), criar um item novo ou abrir um existente para edição já põe o cursor no campo do nome, com o texto selecionado. Uma atividade nova (`+ Atividade` do roteiro e do banco) já abre com o editor inline. Gasto e atividade usam `FocusEditTitle()` (TextBox com `Tag="EditTitle"`); a abertura do editor da atividade ficou em `BeginActivityEdit`.
 - ✅ **Selecionar o conteúdo do campo ao focar**: em todo o app, campos de texto editáveis (inclusive os de várias linhas) selecionam o texto inteiro ao receber o foco por Tab ou ao abrir uma edição; o foco por clique não seleciona (`App.xaml.cs`).
-- ✅ **Arrastar com Ctrl copia**: em tarefas, dicas, gastos e blocos do roteiro, arrastar com `Ctrl` copia o item em vez de movê-lo. Nas listas usa o efeito `Copy` do drag-and-drop do WPF (cursor com "+"); no roteiro (arraste feito à mão), o `Ctrl` pode ser pressionado/solto a qualquer momento: em modo cópia uma cópia (`CreateActivityCopy`) fica na posição de origem e o bloco segue o mouse; soltar no lugar de origem descarta a cópia. O cursor usa os cursores de arrastar do Windows (mover/copiar, recursos do `ole32.dll`, em `OleDragCursors.cs`).
+
+### Gastos
+
 - ✅ **Duplicar gasto**: feito pelo arrasto com `Ctrl` (sem botão próprio, como nas outras telas). A cópia leva todos os dados, exceto o valor pago (zerado) (`AppViewModel.CopyExpense`).
 - ✅ **Ao abrir um gasto, rolar a tela se necessário**: ao entrar em edição (lápis, duplo clique ou `+ Novo Gasto`), a lista rola o mínimo para o card expandido ficar inteiro visível (`ScrollExpenseIntoView` em `MainWindow.xaml.cs`, após o layout).
+- ✅ **Enter nos campos numéricos do gasto**: aceitar a edição com `Enter` perdia o valor digitado em preço, taxas, cotação e valor pago (binding por `LostFocus`, e o campo ainda estava focado). `CompleteExpenseEdit` agora grava o campo focado antes de fechar; `RejectExpenseEdit` descarta o texto pendente, para o `Esc` não gravar o valor digitado ao fechar.
 - ✅ **Gasto zerado não mostra status**: um gasto com subtotal 0 não exibe status de pagamento (antes aparecia "Quitado", porque o pendente também fica 0). `PaymentStatusLabel` em `AppViewModel.cs` retorna vazio quando `Subtotal == 0`. Corrigido também no app Android, onde o gasto zerado aparecia como "pendente" (`ExpenseRow.StatusLabel`).
+
+### Exportação PDF
+
+- ✅ **Nome do PDF pelo nome da viagem**: a exportação (Windows e Android) sugere o arquivo com o `title` atual da viagem, e não mais com o `id`, que é fixado na criação e não acompanha renomeações (`Trip.SuggestedPdfFileName` no Core).
 
 ## App Android — melhorias pós-uso real (levantadas em 16/09/2026)
 
