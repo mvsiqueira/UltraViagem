@@ -48,12 +48,14 @@ Projeto de domínio e persistência. Não depende de WPF.
 ```text
 UltraViagem.Core/
   AppConfig.cs
+  PdfLinks.cs
   Trip.cs
   TripRepository.cs
   UltraViagem.Core.csproj
 ```
 
 - `AppConfig.cs`: configuração da raiz de viagens, moeda padrão, viagens recentes e favoritas.
+- `PdfLinks.cs`: separa texto livre em trechos de texto e endereços web, para os PDFs (Windows e Android) desenharem os links.
 - `Trip.cs`: modelo de dados principal da viagem.
 - `TripRepository.cs`: leitura e gravação de `config.json` e `trip.json`.
 

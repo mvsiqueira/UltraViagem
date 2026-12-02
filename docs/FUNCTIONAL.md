@@ -360,15 +360,13 @@ Os botões `−` e `+` no cabeçalho do painel alteram a largura em pixels de ca
 
 O botão **Exportar PDF** na Visão Geral abre um diálogo de salvar, sugerindo como nome de arquivo o nome atual da viagem (ex.: `2027-01 Tailândia.pdf`; caracteres proibidos em nomes de arquivo viram espaço). Após confirmação, gera um PDF com todas as seções da viagem e abre automaticamente no visualizador padrão do sistema.
 
-O PDF é gerado via **QuestPDF** (Community License) e contém as seguintes seções, nesta ordem:
+O PDF é gerado via **QuestPDF** (Community License) e contém as seguintes seções, nesta ordem.
+
+Em todo o PDF, endereços web (`http://`/`https://`) aparecem no estilo padrão de link (azul `#0563C1`, sublinhado) e são clicáveis, inclusive no meio de um texto (notas). Pontuação colada ao fim do endereço fica fora do link.
 
 ### Roteiro
 
-Lista os dias da versão ativa com data, resumo e atividades ordenadas por slot. Cada dia exibe tipo e título de cada atividade. Atividades com pendência exibem o selo vermelho com "!" antes do título.
-
-### Roteiro Detalhado
-
-Página **landscape (A4)**. Uma página por versão de roteiro.
+Página **landscape (A4)**. Uma página por versão de roteiro, com o nome da versão no cabeçalho (`Roteiro — <versão>`).
 
 - Layout em **Gantt horizontal**: cada linha representa um dia, o eixo horizontal representa os slots de tempo.
 - O rótulo do dia (título + data) aparece numa célula teal à esquerda.
@@ -378,22 +376,14 @@ Página **landscape (A4)**. Uma página por versão de roteiro.
 - Atividades com pendência exibem o selo vermelho com "!" no canto superior esquerdo do bloco, como no app.
 - Slots vazios aparecem em cinza claro.
 
-### Dicas
-
-Lista todas as dicas com título e URL/texto. Links (`http://`/`https://`) aparecem em azul; textos simples aparecem em cinza.
-
 ### Gastos
-
-Tabela resumida com Item, Fornecedor e Total na moeda base.
-
-### Orçamento Detalhado
 
 Página **landscape (A4)**. Tabela completa com uma linha por gasto:
 
 | Coluna | Conteúdo |
 |--------|----------|
 | # | Índice |
-| Item | Título, notas (sub-texto) e link de reserva (azul) |
+| Item | Título, notas (sub-texto) e link de reserva (endereços como link) |
 | Tipo | Categoria |
 | Fornecedor | Empresa |
 | Moeda | Código ISO |
@@ -405,13 +395,17 @@ Página **landscape (A4)**. Tabela completa com uma linha por gasto:
 
 Linha de totais no rodapé (Total base e Total pago). Itens inativos aparecem em cinza com prefixo `[inativo]`.
 
+### Dicas
+
+Lista todas as dicas com título e URL/texto. O endereço sai como link; texto simples aparece em cinza.
+
 ### Tarefas
 
 Lista todas as tarefas na mesma ordem do app. Checkboxes estilizadas:
 - **Concluída**: caixa teal com "✓" e título riscado em cinza.
 - **Pendente**: caixa com borda cinza.
 
-Notas aparecem como sub-texto abaixo do título.
+Notas aparecem como sub-texto abaixo do título, com os endereços web como link.
 
 ---
 
@@ -565,4 +559,4 @@ Vale para viagens no Google Drive e no OneDrive. Viagens no armazenamento intern
 
 ## Exportação PDF (Android)
 
-**Exportar PDF**, no menu lateral, gera as mesmas seções do PDF do desktop (Roteiro, Roteiro Detalhado, Dicas, Gastos, Orçamento Detalhado e Tarefas) e abre o compartilhamento do Android, para salvar ou enviar. O arquivo leva o nome atual da viagem, como no desktop. O layout é equivalente ao do desktop, mas gerado por outro motor de PDF, então não é idêntico byte a byte.
+**Exportar PDF**, no menu lateral, gera as mesmas seções do PDF do desktop (Roteiro, Gastos, Dicas e Tarefas) e abre o compartilhamento do Android, para salvar ou enviar. O arquivo leva o nome atual da viagem, como no desktop. O layout é equivalente ao do desktop, mas gerado por outro motor de PDF, então não é idêntico byte a byte.

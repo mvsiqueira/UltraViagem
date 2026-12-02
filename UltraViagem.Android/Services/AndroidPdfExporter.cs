@@ -26,7 +26,7 @@ public static class AndroidPdfExporter
     private const string RowAlt      = "F9FAFB";
     private const string BorderHex   = "E5E7EB";
     private const string SlotEmpty   = "F3F4F6";
-    private const string LinkBlue    = "2563EB";
+    private const string LinkBlue    = "0563C1"; // azul padrão de hyperlink
 
     private const string Font = "Calibri";
 
@@ -38,9 +38,6 @@ public static class AndroidPdfExporter
             _fontReady = true;
         }
 
-        var activeVersion = trip.ItineraryVersions.FirstOrDefault(v => v.Id == trip.ActiveVersionId)
-                         ?? trip.ItineraryVersions.FirstOrDefault();
-
         var doc = new Document();
         var normal = doc.Styles[StyleNames.Normal]!;
         normal.Font.Name = Font;
@@ -49,19 +46,18 @@ public static class AndroidPdfExporter
         normal.ParagraphFormat.SpaceAfter = 0;
         normal.ParagraphFormat.LineSpacingRule = LineSpacingRule.Single;
 
-        // 1. Roteiro (portrait)
-        var s1 = NewSection(doc, trip, "Roteiro", landscape: false);
-        if (activeVersion?.Itinerary.Count > 0)
-            for (int i = 0; i < activeVersion.Itinerary.Count; i++)
-                DayBlock(s1, activeVersion.Itinerary[i], i, trip.StartDate);
-        else
-            Muted(s1.AddParagraph("Nenhum dia cadastrado."));
-
-        // 2. Roteiro Detalhado (landscape, uma seção por versão)
+        // 1. Roteiro (landscape, uma seção por versão)
         foreach (var version in trip.ItineraryVersions)
         {
-            var s = NewSection(doc, trip, $"Roteiro Detalhado — {version.Name}", landscape: true);
+            var s = NewSection(doc, trip, $"Roteiro — {version.Name}", landscape: true);
             ItineraryDiagram(s, version, trip);
+        }
+
+        // 2. Gastos (landscape)
+        if (trip.Expenses.Count > 0)
+        {
+            var s = NewSection(doc, trip, "Gastos", landscape: true);
+            DetailedBudgetTable(s, trip);
         }
 
         // 3. Dicas
@@ -71,21 +67,7 @@ public static class AndroidPdfExporter
             foreach (var link in trip.Links) TipRow(s, link);
         }
 
-        // 4. Gastos
-        if (trip.Expenses.Count > 0)
-        {
-            var s = NewSection(doc, trip, "Gastos", landscape: false);
-            BudgetTable(s, trip);
-        }
-
-        // 5. Orçamento Detalhado (landscape)
-        if (trip.Expenses.Count > 0)
-        {
-            var s = NewSection(doc, trip, "Orçamento Detalhado", landscape: true);
-            DetailedBudgetTable(s, trip);
-        }
-
-        // 6. Tarefas
+        // 4. Tarefas
         if (trip.Tasks.Count > 0)
         {
             var s = NewSection(doc, trip, "Tarefas", landscape: false);
@@ -161,51 +143,7 @@ public static class AndroidPdfExporter
         return section;
     }
 
-    // ── Roteiro (lista por dia) ──────────────────────────────────────────
-
-    private static void DayBlock(Section section, ItineraryDay day, int index, DateOnly? tripStart)
-    {
-        var dayDate = tripStart?.AddDays(index);
-
-        var head = section.AddTable();
-        head.Borders.Width = 0;
-        head.AddColumn(Unit.FromPoint(32));
-        head.AddColumn(Unit.FromCentimeter(15));
-        var hr = head.AddRow();
-        hr.VerticalAlignment = VerticalAlignment.Center;
-
-        hr.Cells[0].Shading.Color = C(AccentLight);
-        var num = hr.Cells[0].AddParagraph($"{index + 1}");
-        num.Format.Alignment = ParagraphAlignment.Center;
-        num.Format.Font.Size = 9; num.Format.Font.Bold = true; num.Format.Font.Color = C(Accent);
-
-        var parts = new List<string>();
-        if (dayDate.HasValue) parts.Add(dayDate.Value.ToString("ddd dd/MM", Ptbr));
-        if (!string.IsNullOrWhiteSpace(day.Summary)) parts.Add(day.Summary);
-        var ptxt = hr.Cells[1].AddParagraph(string.Join("  —  ", parts));
-        ptxt.Format.LeftIndent = Unit.FromPoint(8);
-        ptxt.Format.Font.Size = 10; ptxt.Format.Font.Bold = true;
-
-        if (day.Activities.Count > 0)
-        {
-            var at = section.AddTable();
-            at.Borders.Width = 0;
-            at.AddColumn(Unit.FromPoint(40)); // recuo
-            at.AddColumn(Unit.FromPoint(70)); // tipo
-            at.AddColumn(Unit.FromCentimeter(12)); // título
-            foreach (var act in day.Activities.OrderBy(a => a.StartSlot))
-            {
-                var r = at.AddRow();
-                var pt = r.Cells[1].AddParagraph(act.Type ?? "");
-                pt.Format.Font.Size = 8; pt.Format.Font.Color = C(TextMuted);
-                r.Cells[2].AddParagraph(act.Title).Format.Font.Size = 9;
-            }
-        }
-
-        section.AddParagraph().Format.SpaceAfter = Unit.FromPoint(8);
-    }
-
-    // ── Roteiro Detalhado (diagrama horizontal por slots) ────────────────
+    // ── Roteiro (diagrama horizontal por slots) ──────────────────────────
 
     private static void ItineraryDiagram(Section section, ItineraryVersion version, Trip trip)
     {
@@ -297,10 +235,7 @@ public static class AndroidPdfExporter
         pt.Format.Font.Size = 10; pt.Format.Font.Bold = true;
         if (!string.IsNullOrWhiteSpace(link.Url))
         {
-            bool isUrl = link.Url.StartsWith("http://", StringComparison.OrdinalIgnoreCase)
-                      || link.Url.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
-            var pu = section.AddParagraph(link.Url);
-            pu.Format.Font.Size = 8; pu.Format.Font.Color = isUrl ? C(LinkBlue) : C(TextMuted);
+            LinkText(section.AddParagraph(), link.Url, 8);
         }
         section.AddParagraph().Format.SpaceAfter = Unit.FromPoint(8);
     }
@@ -337,50 +272,15 @@ public static class AndroidPdfExporter
         pTitle.Format.Font.Color = done ? C(TextMuted) : C(TextDefault);
         if (!string.IsNullOrWhiteSpace(task.Notes))
         {
-            var pn = r.Cells[1].AddParagraph(task.Notes);
+            var pn = r.Cells[1].AddParagraph();
             pn.Format.LeftIndent = Unit.FromPoint(7);
-            pn.Format.Font.Size = 8; pn.Format.Font.Color = C(TextMuted);
+            LinkText(pn, task.Notes, 8);
         }
 
         section.AddParagraph().Format.SpaceAfter = Unit.FromPoint(4);
     }
 
-    // ── Gastos (resumo) ──────────────────────────────────────────────────
-
-    private static void BudgetTable(Section section, Trip trip)
-    {
-        var total = trip.Expenses.Where(e => e.IsActive).Sum(e => e.SubtotalBase);
-
-        double w = 16.6 / 8.0;
-        var table = section.AddTable();
-        table.Borders.Width = 0;
-        table.AddColumn(Unit.FromCentimeter(w * 4));
-        table.AddColumn(Unit.FromCentimeter(w * 2));
-        table.AddColumn(Unit.FromCentimeter(w * 2));
-
-        var h = table.AddRow();
-        HeaderCell(h.Cells[0], "Item", false);
-        HeaderCell(h.Cells[1], "Fornecedor", false);
-        HeaderCell(h.Cells[2], "Total", true);
-
-        for (int i = 0; i < trip.Expenses.Count; i++)
-        {
-            var exp = trip.Expenses[i];
-            var bg = i % 2 == 0 ? "FFFFFF" : RowAlt;
-            var fg = exp.IsActive ? TextDefault : TextMuted;
-            var row = table.AddRow();
-            Cell(row.Cells[0], exp.Title, 9, fg, bg);
-            Cell(row.Cells[1], exp.Company ?? "", 9, TextMuted, bg);
-            Cell(row.Cells[2], exp.IsActive ? Fmt(exp.SubtotalBase, trip.BaseCurrency) : "—", 9, fg, bg, right: true);
-        }
-
-        var tr = table.AddRow();
-        var tc0 = tr.Cells[0]; tc0.MergeRight = 1;
-        TotalCell(tc0, "Total estimado", false, TextDefault);
-        TotalCell(tr.Cells[2], Fmt(total, trip.BaseCurrency), true, Accent);
-    }
-
-    // ── Orçamento Detalhado ──────────────────────────────────────────────
+    // ── Gastos (tabela completa) ─────────────────────────────────────────
 
     private static void DetailedBudgetTable(Section section, Trip trip)
     {
@@ -424,13 +324,11 @@ public static class AndroidPdfExporter
             pi.Format.Font.Size = 8; pi.Format.Font.Color = C(fg);
             if (!string.IsNullOrWhiteSpace(exp.Notes))
             {
-                var pn = item.AddParagraph(exp.Notes);
-                pn.Format.Font.Size = 6.5; pn.Format.Font.Color = C(TextMuted);
+                LinkText(item.AddParagraph(), exp.Notes, 6.5);
             }
             if (!string.IsNullOrWhiteSpace(exp.Link))
             {
-                var pl = item.AddParagraph(exp.Link);
-                pl.Format.Font.Size = 6.5; pl.Format.Font.Color = C(LinkBlue);
+                LinkText(item.AddParagraph(), exp.Link, 6.5);
             }
 
             Cell(row.Cells[2], exp.Type ?? "", 7.5, TextMuted, bg);
@@ -477,6 +375,26 @@ public static class AndroidPdfExporter
     }
 
     private static void Muted(Paragraph p) { p.Format.Font.Color = C(TextMuted); }
+
+    /// <summary>
+    /// Texto secundário (cinza) em que cada endereço web (http/https), sozinho ou no meio do texto, sai no estilo
+    /// padrão de link: azul, sublinhado e clicável no PDF.
+    /// </summary>
+    private static void LinkText(Paragraph p, string text, double size)
+    {
+        p.Format.Font.Size = size;
+        Muted(p);
+        foreach (var (part, isUrl) in PdfLinks.Split(text))
+        {
+            if (isUrl)
+            {
+                var ft = p.AddHyperlink(part, HyperlinkType.Web).AddFormattedText(part);
+                ft.Font.Color = C(LinkBlue);
+                ft.Font.Underline = Underline.Single;
+            }
+            else p.AddText(part);
+        }
+    }
 
     // ── Utilidades ───────────────────────────────────────────────────────
 

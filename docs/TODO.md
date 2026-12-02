@@ -8,7 +8,7 @@
 
 ## App Android
 
-- **Testar no aparelho as mudanças recentes** (teste em lote): gasto com valor zero sem status de pagamento e nome do PDF pelo nome da viagem. A versão com essas correções ainda não foi instalada no celular.
+- **Testar no aparelho as mudanças recentes** (teste em lote): gasto com valor zero sem status de pagamento, nome do PDF pelo nome da viagem e novas seções do PDF (Roteiro, Gastos, Dicas, Tarefas) e links azuis sublinhados. A versão com essas correções ainda não foi instalada no celular.
 - **Pendência no roteiro**: mostrar o selo "!" das atividades com pendência na tela do Roteiro e no PDF gerado pelo celular (no Windows, app e PDF já estão feitos; o Android já preserva o campo `hasPending` ao salvar).
 - **Rever gastos (casas decimais e foco nos campos)**: revisar a formatação de casas decimais (valores) e o comportamento de foco/teclado ao editar os campos no `ExpenseEditPage` (ordem de foco, tipo de teclado numérico, seleção do conteúdo ao focar).
 - **Sincronizar My Maps**: hoje o bloco Mapa só abre o link do My Maps no navegador. Avaliar sincronizar/refletir o mapa (ex.: exibir embutido numa WebView como no desktop e/ou manter a URL/versão em dia).
@@ -46,7 +46,7 @@ O que falta para o app ficar completo como ferramenta de viagem:
 ### Roteiro
 
 - ✅ **Pendência no roteiro**: campo `hasPending` na atividade (Core; só gravado quando `true`), selo vermelho com "!" no canto superior esquerdo do bloco (dias e banco), tecla `P` para marcar/desmarcar a selecionada (fora da edição inline), cápsula no cabeçalho com o contador pendentes/total e botão `! Pendências` para marcar/desmarcar todas, com confirmação. Contador e botão consideram só os dias da versão ativa (o banco não está no roteiro). Duplicar versão, `Ctrl+D` e `Ctrl+V` preservam a marca. Não usa texto nem borda vermelha (o texto tem cor calculada para contraste e a borda vermelha indica sobreposição).
-- ✅ **Pendência no PDF (Windows)**: o selo vermelho "!" aparece antes do título na página Roteiro e no canto superior esquerdo do bloco no Roteiro Detalhado (`TripPdfExporter.PendingBadge`).
+- ✅ **Pendência no PDF (Windows)**: o selo vermelho "!" aparece no canto superior esquerdo do bloco no Roteiro (`TripPdfExporter.PendingBadge`).
 
 ### Edição (tarefas, dicas, gastos e roteiro)
 
@@ -64,6 +64,8 @@ O que falta para o app ficar completo como ferramenta de viagem:
 ### Exportação PDF
 
 - ✅ **Nome do PDF pelo nome da viagem**: a exportação (Windows e Android) sugere o arquivo com o `title` atual da viagem, e não mais com o `id`, que é fixado na criação e não acompanha renomeações (`Trip.SuggestedPdfFileName` no Core).
+- ✅ **Seções do PDF enxugadas**: saíram o "Roteiro" em lista (retrato) e o "Gastos" resumido, que repetiam o que as versões detalhadas já mostram. O antigo "Roteiro Detalhado" (diagrama por versão) virou **Roteiro** e o antigo "Orçamento Detalhado" virou **Gastos**. Ordem final: Roteiro, Gastos, Dicas, Tarefas. Feito também no Android (`AndroidPdfExporter`).
+- ✅ **Links no estilo padrão**: endereços web (`http://`/`https://`) saem em azul (`#0563C1`), sublinhados e clicáveis no PDF, inclusive no meio do texto: endereço das dicas, link de reserva e notas dos gastos, e notas das tarefas. O resto do texto fica em cinza. A separação texto/endereço fica no Core (`PdfLinks.Split`, que deixa fora do link a pontuação final) e é usada pelo `LinkText` do Windows e do Android.
 
 ## App Android — melhorias pós-uso real (levantadas em 16/09/2026)
 
@@ -123,7 +125,7 @@ Itens surgidos após usar o app numa viagem de verdade:
     - `SaveAsync` avisa quando o salvamento falha (antes era silencioso).
     - Permissão `ACCESS_NETWORK_STATE` para checar a conectividade.
 
-- **Exportação PDF** (`AndroidPdfExporter` + `CalibriFontResolver`): o QuestPDF usado no desktop **não roda no Android** (recusa runtimes não-suportados, sem binário nativo `QuestPdfSkia` para Android). Por isso o Android reimplementa o mesmo layout com **MigraDoc/PDFsharp** (`PDFsharp-MigraDoc`), que roda no Android, reproduzindo de perto a saída do `TripPdfExporter`: mesmas 6 seções (Roteiro, Roteiro Detalhado por versão em landscape, Dicas, Gastos, Orçamento Detalhado em landscape, Tarefas), cores, tamanhos e o diagrama de slots (tabela com células mescladas).
+- **Exportação PDF** (`AndroidPdfExporter` + `CalibriFontResolver`): o QuestPDF usado no desktop **não roda no Android** (recusa runtimes não-suportados, sem binário nativo `QuestPdfSkia` para Android). Por isso o Android reimplementa o mesmo layout com **MigraDoc/PDFsharp** (`PDFsharp-MigraDoc`), que roda no Android, reproduzindo de perto a saída do `TripPdfExporter`: mesmas 4 seções (Roteiro por versão em landscape, Gastos em landscape, Dicas, Tarefas), cores, tamanhos e o diagrama de slots (tabela com células mescladas).
   - A fonte **Calibri** fica embutida em `UltraViagem.Core/Fonts` (resource) e é fornecida ao PDFsharp via `IFontResolver` (o Android não tem Calibri no sistema) — sem isso a quebra/paginação divergiria.
   - Gatilho: item "Exportar PDF" no drawer da `TripPage` → gera em `FileSystem.CacheDirectory` (`TripViewModel.ExportPdfAsync`) e abre a folha de compartilhamento (`Share`).
   - Observação: por ser outro motor de layout, não é byte-a-byte idêntico ao desktop, mas visualmente equivalente.

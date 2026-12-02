@@ -17,31 +17,15 @@ public static class TripPdfExporter
     private const string RowAlt      = "#F9FAFB";
     private const string BorderColor = "#E5E7EB";
     private const string PendingRed  = "#DC2626";
+    private const string LinkBlue    = "#0563C1"; // azul padrão de hyperlink
 
     public static void Export(Trip trip, string outputPath)
     {
         QuestPDF.Settings.License = LicenseType.Community;
 
-        var activeVersion = trip.ItineraryVersions.FirstOrDefault(v => v.Id == trip.ActiveVersionId)
-                         ?? trip.ItineraryVersions.FirstOrDefault();
-
         Document.Create(container =>
         {
-            // ── 1. Roteiro ───────────────────────────────────────────────
-            container.Page(page =>
-            {
-                ConfigurePortraitPage(page, trip, "Roteiro");
-                page.Content().PaddingTop(10).Column(col =>
-                {
-                    if (activeVersion?.Itinerary.Count > 0)
-                        foreach (var (day, idx) in activeVersion.Itinerary.Select((d, i) => (d, i)))
-                            col.Item().PaddingBottom(8).Element(c => DayBlock(c, day, idx, trip.StartDate));
-                    else
-                        col.Item().Text("Nenhum dia cadastrado.").FontColor(TextMuted);
-                });
-            });
-
-            // ── 2. Roteiro Detalhado (landscape, uma página por versão) ──
+            // ── 1. Roteiro (landscape, uma página por versão) ────────────
             foreach (var version in trip.ItineraryVersions)
             {
                 container.Page(page =>
@@ -51,8 +35,22 @@ public static class TripPdfExporter
                     page.MarginVertical(1.5f, Unit.Centimetre);
                     page.DefaultTextStyle(ts => ts.FontFamily("Calibri").FontSize(10).FontColor(TextDefault));
 
-                    SetupHeader(page, trip, $"Roteiro Detalhado — {version.Name}");
+                    SetupHeader(page, trip, $"Roteiro — {version.Name}");
                     page.Content().PaddingTop(8).Element(c => ItineraryDiagram(c, version, trip));
+                });
+            }
+
+            // ── 2. Gastos (landscape) ────────────────────────────────────
+            if (trip.Expenses.Count > 0)
+            {
+                container.Page(page =>
+                {
+                    page.Size(new PageSize(297, 210, Unit.Millimetre));
+                    page.MarginHorizontal(1.5f, Unit.Centimetre);
+                    page.MarginVertical(1.5f, Unit.Centimetre);
+                    page.DefaultTextStyle(ts => ts.FontFamily("Calibri").FontSize(10).FontColor(TextDefault));
+                    SetupHeader(page, trip, "Gastos");
+                    page.Content().PaddingTop(8).Element(c => DetailedBudgetTable(c, trip));
                 });
             }
 
@@ -70,31 +68,7 @@ public static class TripPdfExporter
                 });
             }
 
-            // ── 4. Gastos ─────────────────────────────────────────────────
-            if (trip.Expenses.Count > 0)
-            {
-                container.Page(page =>
-                {
-                    ConfigurePortraitPage(page, trip, "Gastos");
-                    page.Content().PaddingTop(10).Element(c => BudgetTable(c, trip));
-                });
-            }
-
-            // ── 5. Orçamento Detalhado (landscape) ───────────────────────
-            if (trip.Expenses.Count > 0)
-            {
-                container.Page(page =>
-                {
-                    page.Size(new PageSize(297, 210, Unit.Millimetre));
-                    page.MarginHorizontal(1.5f, Unit.Centimetre);
-                    page.MarginVertical(1.5f, Unit.Centimetre);
-                    page.DefaultTextStyle(ts => ts.FontFamily("Calibri").FontSize(10).FontColor(TextDefault));
-                    SetupHeader(page, trip, "Orçamento Detalhado");
-                    page.Content().PaddingTop(8).Element(c => DetailedBudgetTable(c, trip));
-                });
-            }
-
-            // ── 6. Tarefas ────────────────────────────────────────────────
+            // ── 4. Tarefas ────────────────────────────────────────────────
             if (trip.Tasks.Count > 0)
             {
                 container.Page(page =>
@@ -240,49 +214,6 @@ public static class TripPdfExporter
     // Section renderers
     // ─────────────────────────────────────────────────────────────────────
 
-    private static void DayBlock(IContainer container, ItineraryDay day, int index, DateOnly? tripStart)
-    {
-        var dayDate = tripStart?.AddDays(index);
-        container.Column(col =>
-        {
-            col.Item().Row(row =>
-            {
-                row.ConstantItem(32).Background(AccentLight).AlignCenter().AlignMiddle()
-                   .Text($"{index + 1}").FontSize(9).SemiBold().FontColor(Accent);
-
-                row.RelativeItem().PaddingLeft(8).AlignMiddle().Column(c =>
-                {
-                    var parts = new List<string>();
-                    if (dayDate.HasValue)
-                        parts.Add(dayDate.Value.ToString("ddd dd/MM", Ptbr));
-                    if (!string.IsNullOrWhiteSpace(day.Summary))
-                        parts.Add(day.Summary);
-                    c.Item().Text(string.Join("  —  ", parts)).SemiBold().FontSize(10);
-                });
-            });
-
-            if (day.Activities.Count > 0)
-            {
-                col.Item().PaddingLeft(40).PaddingTop(3).Column(actCol =>
-                {
-                    foreach (var act in day.Activities.OrderBy(a => a.StartSlot))
-                    {
-                        actCol.Item().PaddingBottom(2).Row(row =>
-                        {
-                            row.ConstantItem(70).Text(act.Type).FontSize(8).FontColor(TextMuted);
-                            row.RelativeItem().Row(title =>
-                            {
-                                if (act.HasPending)
-                                    title.AutoItem().PaddingRight(4).AlignMiddle().Element(b => PendingBadge(b, 9f));
-                                title.RelativeItem().Text(act.Title).FontSize(9);
-                            });
-                        });
-                    }
-                });
-            }
-        });
-    }
-
     /// <summary>Selo de pendência: círculo vermelho com "!" branco (mesmo visual do bloco no app).</summary>
     private static void PendingBadge(IContainer container, float size)
     {
@@ -305,7 +236,7 @@ public static class TripPdfExporter
                    .FontColor(done ? TextMuted : TextDefault)
                    .Strikethrough(done);
                 if (!string.IsNullOrWhiteSpace(task.Notes))
-                    col.Item().Text(task.Notes).FontSize(8).FontColor(TextMuted);
+                    col.Item().Element(l => LinkText(l, task.Notes, 8f));
             });
         });
     }
@@ -321,49 +252,6 @@ public static class TripPdfExporter
             box.Border(1).BorderColor("#9CA3AF")
                .AlignCenter().AlignMiddle()
                .Text(" ").FontSize(1f);
-    }
-
-    private static void BudgetTable(IContainer container, Trip trip)
-    {
-        var total = trip.Expenses.Where(e => e.IsActive).Sum(e => e.SubtotalBase);
-
-        container.Table(table =>
-        {
-            table.ColumnsDefinition(cols =>
-            {
-                cols.RelativeColumn(4);
-                cols.RelativeColumn(2);
-                cols.RelativeColumn(2);
-            });
-
-            table.Header(h =>
-            {
-                foreach (var (label, right) in new[] { ("Item", false), ("Fornecedor", false), ("Total", true) })
-                {
-                    var cell = h.Cell().Background(AccentLight).Padding(4);
-                    if (right) cell.AlignRight().Text(label).FontSize(8).SemiBold().FontColor(Accent);
-                    else cell.Text(label).FontSize(8).SemiBold().FontColor(Accent);
-                }
-            });
-
-            for (var i = 0; i < trip.Expenses.Count; i++)
-            {
-                var exp = trip.Expenses[i];
-                var bg = i % 2 == 0 ? "#FFFFFF" : RowAlt;
-                var color = exp.IsActive ? TextDefault : TextMuted;
-
-                table.Cell().Background(bg).Padding(4).Text(exp.Title).FontSize(9).FontColor(color);
-                table.Cell().Background(bg).Padding(4).Text(exp.Company ?? "").FontSize(9).FontColor(TextMuted);
-                table.Cell().Background(bg).Padding(4).AlignRight()
-                     .Text(exp.IsActive ? Fmt(exp.SubtotalBase, trip.BaseCurrency) : "—")
-                     .FontSize(9).FontColor(color);
-            }
-
-            table.Cell().ColumnSpan(2).BorderTop(1).BorderColor(BorderColor).Padding(4)
-                 .Text("Total estimado").FontSize(9).SemiBold();
-            table.Cell().BorderTop(1).BorderColor(BorderColor).Padding(4).AlignRight()
-                 .Text(Fmt(total, trip.BaseCurrency)).FontSize(9).SemiBold().FontColor(Accent);
-        });
     }
 
     private static void DetailedBudgetTable(IContainer container, Trip trip)
@@ -427,9 +315,9 @@ public static class TripPdfExporter
                     c.Item().Text(exp.IsActive ? exp.Title : $"[inativo] {exp.Title}")
                             .FontSize(8f).FontColor(fg);
                     if (!string.IsNullOrWhiteSpace(exp.Notes))
-                        c.Item().Text(exp.Notes).FontSize(6.5f).FontColor(TextMuted);
+                        c.Item().Element(l => LinkText(l, exp.Notes, 6.5f));
                     if (!string.IsNullOrWhiteSpace(exp.Link))
-                        c.Item().Text(exp.Link).FontSize(6.5f).FontColor("#2563EB");
+                        c.Item().Element(l => LinkText(l, exp.Link, 6.5f));
                 });
 
                 table.Cell().Background(bg).Padding(3)
@@ -469,10 +357,23 @@ public static class TripPdfExporter
         {
             col.Item().Text(link.Title).FontSize(10).SemiBold();
             if (!string.IsNullOrWhiteSpace(link.Url))
+                col.Item().Element(l => LinkText(l, link.Url, 8f));
+        });
+    }
+
+    /// <summary>
+    /// Texto secundário (cinza) em que cada endereço web (http/https), sozinho ou no meio do texto, sai no estilo
+    /// padrão de link: azul, sublinhado e clicável no PDF.
+    /// </summary>
+    private static void LinkText(IContainer container, string text, float size)
+    {
+        container.Text(t =>
+        {
+            t.DefaultTextStyle(s => s.FontSize(size).FontColor(TextMuted));
+            foreach (var (part, isUrl) in PdfLinks.Split(text))
             {
-                var isUrl = link.Url.StartsWith("http://",  StringComparison.OrdinalIgnoreCase)
-                         || link.Url.StartsWith("https://", StringComparison.OrdinalIgnoreCase);
-                col.Item().Text(link.Url).FontSize(8).FontColor(isUrl ? "#2563EB" : TextMuted);
+                if (isUrl) t.Hyperlink(part, part).FontColor(LinkBlue).Underline();
+                else t.Span(part);
             }
         });
     }
