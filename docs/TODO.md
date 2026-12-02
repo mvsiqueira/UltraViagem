@@ -11,7 +11,6 @@
 ### App Windows
 
 - **Sincronizar My Maps**: detalhar o que deve ser sincronizado (o desktop já exibe o My Maps embutido via WebView2).
-- **Ao criar gasto, focar o campo nome**: o cursor já deve cair no campo do nome (descrição) do gasto novo.
 - **Pendência no roteiro — Android e PDF**: mostrar o selo "!" das atividades com pendência também no app Android e no PDF (no Windows já está feito; o Android já preserva o campo ao salvar).
 
 ## Demais pendências do app Android
@@ -46,6 +45,7 @@ O que falta para o app ficar completo como ferramenta de viagem:
 ## App Windows — melhorias
 
 - ✅ **Pendência no roteiro**: campo `hasPending` na atividade (Core; só gravado quando `true`), selo vermelho com "!" no canto superior esquerdo do bloco (dias e banco), tecla `P` para marcar/desmarcar a selecionada (fora da edição inline), cápsula no cabeçalho com o contador pendentes/total e botão `! Pendências` para marcar/desmarcar todas, com confirmação. Contador e botão consideram só os dias da versão ativa (o banco não está no roteiro). Duplicar versão, `Ctrl+D` e `Ctrl+V` preservam a marca. Não usa texto nem borda vermelha (o texto tem cor calculada para contraste e a borda vermelha indica sobreposição).
+- ✅ **Focar o campo nome ao criar/abrir um item**: em tarefas, dicas, gastos e atividades (dia e banco), criar um item novo ou abrir um existente para edição já põe o cursor no campo do nome, com o texto selecionado. Uma atividade nova (`+ Atividade` do roteiro e do banco) já abre com o editor inline. Gasto e atividade usam `FocusEditTitle()` (TextBox com `Tag="EditTitle"`); a abertura do editor da atividade ficou em `BeginActivityEdit`.
 - ✅ **Selecionar o conteúdo do campo ao focar**: em todo o app, campos de texto editáveis (inclusive os de várias linhas) selecionam o texto inteiro ao receber o foco por Tab ou ao abrir uma edição; o foco por clique não seleciona (`App.xaml.cs`).
 - ✅ **Arrastar com Ctrl copia**: em tarefas, dicas, gastos e blocos do roteiro, arrastar com `Ctrl` copia o item em vez de movê-lo. Nas listas usa o efeito `Copy` do drag-and-drop do WPF (cursor com "+"); no roteiro (arraste feito à mão), o `Ctrl` pode ser pressionado/solto a qualquer momento: em modo cópia uma cópia (`CreateActivityCopy`) fica na posição de origem e o bloco segue o mouse; soltar no lugar de origem descarta a cópia. O cursor usa os cursores de arrastar do Windows (mover/copiar, recursos do `ole32.dll`, em `OleDragCursors.cs`).
 - ✅ **Duplicar gasto**: feito pelo arrasto com `Ctrl` (sem botão próprio, como nas outras telas). A cópia leva todos os dados, exceto o valor pago (zerado) (`AppViewModel.CopyExpense`).

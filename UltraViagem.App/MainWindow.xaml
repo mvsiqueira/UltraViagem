@@ -1366,7 +1366,7 @@
 
                                                                         <StackPanel Grid.ColumnSpan="2" Margin="0,0,10,10">
                                                                             <TextBlock Text="Descrição" Style="{StaticResource Caption}" />
-                                                                            <TextBox Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" Padding="6" Margin="0,4,0,0" />
+                                                                            <TextBox Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" Padding="6" Margin="0,4,0,0" Tag="EditTitle" />
                                                                         </StackPanel>
                                                                         <StackPanel Grid.Column="2" Margin="0,0,10,10">
                                                                             <TextBlock Text="Categoria" Style="{StaticResource Caption}" />
@@ -2808,7 +2808,7 @@
                                                     <!-- Row 0: Título + Duração + Tipo -->
                                                     <StackPanel Grid.Row="0" Margin="0,0,10,8">
                                                         <TextBlock Text="Título" Style="{StaticResource Caption}" />
-                                                        <TextBox Text="{Binding EditingActivity.EditTitle, UpdateSourceTrigger=PropertyChanged}" Height="32" />
+                                                        <TextBox Tag="EditTitle" Text="{Binding EditingActivity.EditTitle, UpdateSourceTrigger=PropertyChanged}" Height="32" />
                                                     </StackPanel>
                                                     <StackPanel Grid.Row="0" Grid.Column="1" Margin="0,0,10,8">
                                                         <TextBlock Text="Duração (blocos)" Style="{StaticResource Caption}" />
@@ -3236,7 +3236,7 @@
 
                                                             <StackPanel Grid.Row="0" Margin="0,0,10,8">
                                                                 <TextBlock Text="Título" Style="{StaticResource Caption}" />
-                                                                <TextBox Text="{Binding EditingActivity.EditTitle, UpdateSourceTrigger=PropertyChanged}" Height="32" />
+                                                                <TextBox Tag="EditTitle" Text="{Binding EditingActivity.EditTitle, UpdateSourceTrigger=PropertyChanged}" Height="32" />
                                                             </StackPanel>
                                                             <StackPanel Grid.Row="0" Grid.Column="1" Margin="0,0,10,8">
                                                                 <TextBlock Text="Duração (blocos)" Style="{StaticResource Caption}" />

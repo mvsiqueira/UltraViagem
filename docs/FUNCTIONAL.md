@@ -122,7 +122,7 @@ Na tela de tarefas:
 - cada card mostra checkbox de conclusão, título e notas (notas só aparecem se preenchidas);
 - a checkbox alterna o status entre `pending` e `done` (não há campo de status em edição);
 - cada card tem ações por ícone para editar e excluir, no mesmo padrão da tela de gastos;
-- ao acionar editar, o card expande mostrando os campos `Título` e `Notas` inline;
+- ao acionar editar (ou criar uma tarefa nova), o card expande mostrando os campos `Título` e `Notas` inline, com o cursor no `Título` e o texto selecionado;
 - os botões de ação trocam para aceitar (✓) e rejeitar (×) enquanto a edição está aberta;
 - `Enter` aceita a edição; `Shift+Enter` quebra linha no campo `Notas`; `Esc` descarta;
 - duplo clique no card também alterna entre editar e descartar;
@@ -154,6 +154,7 @@ Na tela de dicas:
 - `Esc` descarta a edição;
 - sair do foco aplica a edição;
 - duplo clique no espaço do nome ou texto/link entra em edição;
+- ao entrar em edição (dica nova ou existente), o cursor já cai no campo do nome, com o texto selecionado;
 - cada card tem ação para excluir;
 - é possível reordenar as dicas com drag-and-drop dentro da lista;
 - arrastar com `Ctrl` pressionado copia a dica (cursor com "+"): a cópia entra onde for solta;
@@ -294,7 +295,7 @@ O banco é uma seção colapsável exibida abaixo de todos os dias. Ele armazena
 - O banco tem uma ou mais **linhas** configuráveis via botões `−` e `+` no cabeçalho.
 - Cada linha usa o mesmo canvas de slots que os dias do roteiro.
 - Um único rótulo **"Banco"** aparece na coluna esquerda, abrangendo todas as linhas.
-- O botão `+ Atividade` no cabeçalho cria uma nova atividade na primeira linha do banco.
+- O botão `+ Atividade` no cabeçalho cria uma nova atividade na primeira linha do banco, já com o editor inline aberto e o cursor no campo `Título`.
 - As atividades do banco têm os mesmos campos que as atividades dos dias (título, tipo, ícone, cor, detalhes, etc.) e o mesmo editor inline.
 - Para **mover** uma atividade entre banco e dia (ou vice-versa), basta arrasta-la; não há botão de transferência.
 - A quantidade de linhas e as atividades do banco são persistidas em `trip.json` (`bankRows`, `bankActivities`).
@@ -329,6 +330,8 @@ Clicar em uma atividade a seleciona (destaque azul na borda). Um painel de ediç
 - seletor de ícone (emoji) e de cor de fundo;
 - botão `Copiar atividade` (duplica a atividade no mesmo dia);
 - botão excluir.
+
+Ao abrir o editor (duplo clique numa atividade existente ou criação de uma nova), o cursor já cai no campo `Título`, com o texto selecionado.
 
 Enter confirma a edição; Esc cancela. Clicar fora de qualquer atividade (área vazia do canvas) desmarca a seleção e cancela edições pendentes.
 
@@ -434,7 +437,7 @@ A tela de gastos permite:
 - selecionar um card alterando o fundo do próprio card;
 - ativar/desativar um gasto por um controle visual de status no card;
 - ver no card o status de pagamento: "Quitado" (verde), "A pagar" ou "Falta X" (vermelho); gastos com valor zero não mostram status;
-- editar ou criar gastos expandindo o próprio card, sem abrir janela modal;
+- editar ou criar gastos expandindo o próprio card, sem abrir janela modal; ao abrir a edição (gasto novo ou existente), o cursor já cai no campo da descrição, com o texto selecionado;
 - ao abrir um card para edição (ou criar um gasto), a lista rola o mínimo necessário para o card expandido ficar inteiro visível;
 - editar descrição, empresa, link, observações, preço unitário, taxas unitárias, pessoas, quantidade, moeda, cotação do item e valor pago;
 - acompanhar o subtotal convertido para a moeda base da viagem;

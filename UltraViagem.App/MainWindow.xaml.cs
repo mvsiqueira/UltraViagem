@@ -787,6 +787,7 @@ public partial class MainWindow : Window
 
         _viewModel.SelectedExpense = expense;
         ScrollExpenseIntoView(expense);
+        FocusEditTitle();
     }
 
     // Rola a lista de gastos o mínimo necessário para o cartão (já expandido em edição) ficar inteiro visível.
@@ -1178,7 +1179,7 @@ public partial class MainWindow : Window
 
         _viewModel.SelectedTask = task;
 
-        Dispatcher.BeginInvoke(() =>
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
         {
             if (FindTaskTitleEditor(task) is { } editor)
             {
@@ -1355,6 +1356,7 @@ public partial class MainWindow : Window
     {
         _viewModel.AddTip();
         SaveTipsInternal("Nova dica salva automaticamente.");
+        if (_viewModel.SelectedTip is { } created) BeginTipEdit(created);
     }
 
     private void DeleteTip_Click(object sender, RoutedEventArgs e)
@@ -2006,7 +2008,7 @@ public partial class MainWindow : Window
 
         tip.IsEditing = true;
 
-        Dispatcher.BeginInvoke(() =>
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
         {
             if (TipsList.ItemContainerGenerator.ContainerFromItem(tip) is ListBoxItem item &&
                 FindVisualChild<System.Windows.Controls.TextBox>(item) is { } input)
@@ -2647,6 +2649,66 @@ public partial class MainWindow : Window
         SaveItineraryInternal(clear ? "Pendências desmarcadas." : "Atividades marcadas com pendência.");
     }
 
+    /// <summary>
+    /// Abre o editor inline da atividade (dia ou banco), fechando qualquer outra edição, e foca o campo Título.
+    /// Usado no duplo clique e ao criar uma atividade nova.
+    /// </summary>
+    private void BeginActivityEdit(ItineraryActivityViewModel activity)
+    {
+        var day = _viewModel.FindDayForActivity(activity);
+        var bankRow = day is null ? _viewModel.FindBankRowForActivity(activity) : null;
+        if (day is null && bankRow is null) return;
+
+        foreach (var d in _viewModel.Itinerary) d.RejectEdit();
+        foreach (var r in _viewModel.BankRows) r.RejectEdit();
+        _viewModel.ClearAllActivityDims();
+        _viewModel.ClearAllDayDims();
+
+        if (day is not null)
+        {
+            day.BeginEdit(activity);
+            _viewModel.SetDayFocus(day);
+            foreach (var d in _viewModel.Itinerary)
+                if (d != day)
+                    foreach (var a in d.Activities)
+                        a.IsDimmed = true;
+        }
+        else
+        {
+            bankRow!.BeginEdit(activity);
+        }
+
+        FocusEditTitle();
+    }
+
+    /// <summary>
+    /// Foca (e seleciona) o campo de nome do editor aberto: o TextBox visível marcado com Tag="EditTitle"
+    /// (título da atividade, no dia ou no banco, e descrição do gasto). Roda depois do layout, quando o editor já existe.
+    /// </summary>
+    private void FocusEditTitle()
+    {
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+        {
+            if (FindVisibleTaggedTextBox(this, "EditTitle") is { } box)
+            {
+                box.Focus();
+                box.SelectAll();
+            }
+        });
+    }
+
+    private static System.Windows.Controls.TextBox? FindVisibleTaggedTextBox(DependencyObject parent, string tag)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is UIElement { IsVisible: false }) continue;
+            if (child is System.Windows.Controls.TextBox tb && Equals(tb.Tag, tag)) return tb;
+            if (FindVisibleTaggedTextBox(child, tag) is { } found) return found;
+        }
+        return null;
+    }
+
     private void AddItineraryActivity_Click(object sender, RoutedEventArgs e)
     {
         var targetDay = _viewModel.SelectedActivity is not null
@@ -2661,6 +2723,7 @@ public partial class MainWindow : Window
 
         _viewModel.AddActivity(targetDay);
         SaveItineraryInternal("Nova atividade adicionada.");
+        if (_viewModel.SelectedActivity is { } created) BeginActivityEdit(created);
     }
 
     private void DeleteSelectedActivity_Click(object sender, RoutedEventArgs e)
@@ -2690,6 +2753,7 @@ public partial class MainWindow : Window
     {
         _viewModel.AddBankActivity();
         SaveItineraryInternal("Nova atividade adicionada ao banco.");
+        if (_viewModel.SelectedActivity is { } created) BeginActivityEdit(created);
     }
 
     // ── Inline edit handlers ────────────────────────────────────────────────
@@ -3308,20 +3372,7 @@ public partial class MainWindow : Window
                 foreach (var r in _viewModel.BankRows) r.RejectEdit();
                 _viewModel.ClearAllActivityDims();
                 _viewModel.ClearAllDayDims();
-                if (wasEditing) { e.Handled = true; return; }
-                if (day is not null)
-                {
-                    day.BeginEdit(activity);
-                    _viewModel.SetDayFocus(day);
-                    foreach (var d in _viewModel.Itinerary)
-                        if (d != day)
-                            foreach (var a in d.Activities)
-                                a.IsDimmed = true;
-                }
-                else
-                {
-                    bankRow!.BeginEdit(activity);
-                }
+                if (!wasEditing) BeginActivityEdit(activity);
                 e.Handled = true;
                 return;
             }
