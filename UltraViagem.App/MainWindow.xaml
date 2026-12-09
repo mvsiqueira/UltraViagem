@@ -1280,12 +1280,26 @@
                                                                                    Foreground="{StaticResource AccentBrush}"
                                                                                    TextAlignment="Right"
                                                                                    TextTrimming="CharacterEllipsis" />
-                                                                        <TextBlock Grid.Row="1"
-                                                                                   Text="{Binding PaymentStatusLabel}"
+                                                                        <!-- Status de pagamento: com algo a pagar, um clique quita o gasto -->
+                                                                        <Button Grid.Row="1"
+                                                                                HorizontalAlignment="Right"
+                                                                                Margin="0,2,0,0"
+                                                                                Click="SettleExpense_Click">
+                                                                            <Button.Style>
+                                                                                <Style TargetType="Button" BasedOn="{StaticResource LinkButton}">
+                                                                                    <Setter Property="IsHitTestVisible" Value="False" />
+                                                                                    <Setter Property="Focusable" Value="False" />
+                                                                                    <Style.Triggers>
+                                                                                        <DataTrigger Binding="{Binding CanSettle}" Value="True">
+                                                                                            <Setter Property="IsHitTestVisible" Value="True" />
+                                                                                            <Setter Property="ToolTip" Value="Clique para quitar (valor pago = total)" />
+                                                                                        </DataTrigger>
+                                                                                    </Style.Triggers>
+                                                                                </Style>
+                                                                            </Button.Style>
+                                                                        <TextBlock Text="{Binding PaymentStatusLabel}"
                                                                                    FontSize="12"
                                                                                    TextAlignment="Right"
-                                                                                   HorizontalAlignment="Right"
-                                                                                   Margin="0,2,0,0"
                                                                                    TextTrimming="CharacterEllipsis">
                                                                             <TextBlock.Style>
                                                                                 <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
@@ -1298,6 +1312,7 @@
                                                                                 </Style>
                                                                             </TextBlock.Style>
                                                                         </TextBlock>
+                                                                        </Button>
                                                                     </Grid>
 
                                                                     <Grid Grid.Column="1" HorizontalAlignment="Right" VerticalAlignment="Center">
@@ -1422,7 +1437,18 @@
                                                                             </TextBox>
                                                                         </StackPanel>
                                                                         <StackPanel Grid.Row="2" Grid.Column="1" Margin="0,0,10,0">
-                                                                            <TextBlock Text="{Binding DataContext.BaseCurrencyCode, RelativeSource={RelativeSource AncestorType=Window}, StringFormat='Pago em {0}'}" Style="{StaticResource Caption}" />
+                                                                            <DockPanel LastChildFill="False">
+                                                                                <TextBlock Text="{Binding DataContext.BaseCurrencyCode, RelativeSource={RelativeSource AncestorType=Window}, StringFormat='Pago em {0}'}" Style="{StaticResource Caption}" DockPanel.Dock="Left" />
+                                                                                <Button Content="Quitar"
+                                                                                        DockPanel.Dock="Right"
+                                                                                        VerticalAlignment="Center"
+                                                                                        FontSize="11"
+                                                                                        Foreground="{StaticResource AccentBrush}"
+                                                                                        Style="{StaticResource LinkButton}"
+                                                                                        ToolTip="Preenche o valor pago com o total do gasto"
+                                                                                        Visibility="{Binding CanSettle, Converter={StaticResource BoolToVisibility}}"
+                                                                                        Click="SettleExpenseInEditor_Click" />
+                                                                            </DockPanel>
                                                                             <TextBox Text="{Binding PaidAmountText, UpdateSourceTrigger=LostFocus}" Padding="6" Margin="0,4,0,0" />
                                                                         </StackPanel>
                                                                         <StackPanel Grid.Row="2" Grid.Column="2" Grid.ColumnSpan="3" Margin="0,0,0,0">
@@ -3354,7 +3380,17 @@
             <Border Grid.Row="2" Background="{StaticResource PanelBackground}" BorderBrush="{StaticResource BorderBrushSoft}" BorderThickness="0,1,0,0">
                 <Grid Margin="24,0">
                     <TextBlock Text="☁  Salvo automaticamente" VerticalAlignment="Center" Foreground="{StaticResource MutedTextBrush}" />
-                    <TextBlock Text="{Binding StatusMessage}" VerticalAlignment="Center" HorizontalAlignment="Right" Foreground="{StaticResource MutedTextBrush}" />
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
+                        <TextBlock Text="{Binding StatusMessage}" VerticalAlignment="Center" Foreground="{StaticResource MutedTextBrush}" />
+                        <Button Content="Desfazer"
+                                Margin="10,0,0,0"
+                                VerticalAlignment="Center"
+                                FontWeight="SemiBold"
+                                Foreground="{StaticResource AccentBrush}"
+                                Style="{StaticResource LinkButton}"
+                                Visibility="{Binding HasStatusUndo, Converter={StaticResource BoolToVisibility}}"
+                                Click="StatusUndo_Click" />
+                    </StackPanel>
                 </Grid>
             </Border>
         </Grid>

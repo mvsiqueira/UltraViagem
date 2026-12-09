@@ -27,6 +27,11 @@
     <MauiAsset Include="Resources\Raw\**" LogicalName="%(RecursiveDir)%(Filename)%(Extension)" />
   </ItemGroup>
 
+  <!-- Imagens usadas no PDF -->
+  <ItemGroup>
+    <EmbeddedResource Include="Resources\Pdf\pending-badge.png" LogicalName="UltraViagem.Android.Pdf.pending-badge.png" />
+  </ItemGroup>
+
   <!-- MAUI Controls (obrigatório a partir do .NET 8) -->
   <ItemGroup>
     <PackageReference Include="Microsoft.Maui.Controls" Version="10.0.20" />

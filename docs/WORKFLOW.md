@@ -31,6 +31,19 @@ O resultado fica em `publish/` com o executavel e dependencias para win-x64. O t
 
 > **Nota:** `publish/` nao e commitado no repositorio (pasta ignorada via `.gitignore`). Os binarios ficam apenas localmente apos o publish.
 
+## APK Android
+
+- Sempre que gerar o APK, copie-o para a raiz do Google Drive (`G:\Meu Drive\UltraViagem.apk`), substituindo o anterior.
+- Gere com `EmbedAssembliesIntoApk=true`: o APK Debug comum nao leva as DLLs dentro e nao abre se instalado manualmente.
+
+```powershell
+dotnet build .\UltraViagem.Android -c Debug -f net10.0-android -p:EmbedAssembliesIntoApk=true
+```
+
+```powershell
+Copy-Item .\UltraViagem.Android\bin\Debug\net10.0-android\com.ultraviagem.app-Signed.apk 'G:\Meu Drive\UltraViagem.apk' -Force
+```
+
 ## Commit
 
 - Quando for pedido commit, faca apenas o commit local.

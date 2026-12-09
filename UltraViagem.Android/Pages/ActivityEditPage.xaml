@@ -33,6 +33,16 @@
                     </Border>
                 </VerticalStackLayout>
 
+                <!-- Pendência -->
+                <Grid ColumnDefinitions="*,Auto" Padding="2,0">
+                    <VerticalStackLayout Grid.Column="0" Spacing="0" VerticalOptions="Center">
+                        <Label Text="Pendência" FontSize="15" TextColor="{StaticResource TextPrimary}" />
+                        <Label Text="Mostra o selo ! no roteiro e no PDF" FontSize="12" TextColor="{StaticResource TextMuted}" />
+                    </VerticalStackLayout>
+                    <Switch Grid.Column="1" x:Name="PendingSwitch"
+                            OnColor="{StaticResource PendingRed}" VerticalOptions="Center" />
+                </Grid>
+
                 <!-- Tipo -->
                 <VerticalStackLayout Spacing="6">
                     <Label Text="TIPO" Style="{StaticResource MutedLabel}" FontAttributes="Bold" FontSize="11" CharacterSpacing="0.8" />

@@ -143,7 +143,39 @@ public sealed class AppViewModel : NotifyObject
     public string StatusMessage
     {
         get => _statusMessage;
-        set => SetField(ref _statusMessage, value);
+        set
+        {
+            // Uma mensagem nova substitui a anterior e, com ela, a ação de desfazer que ela oferecia.
+            ClearStatusUndo();
+            SetField(ref _statusMessage, value);
+        }
+    }
+
+    private Action? _statusUndo;
+
+    /// <summary>Há uma ação de desfazer para a última mensagem de status (link "Desfazer" na barra de status).</summary>
+    public bool HasStatusUndo => _statusUndo is not null;
+
+    /// <summary>Mostra a mensagem de status com o link "Desfazer", que executa <paramref name="undo"/>.</summary>
+    public void SetStatusWithUndo(string message, Action undo)
+    {
+        StatusMessage = message;
+        _statusUndo = undo;
+        OnPropertyChanged(nameof(HasStatusUndo));
+    }
+
+    public void RunStatusUndo()
+    {
+        var undo = _statusUndo;
+        ClearStatusUndo();
+        undo?.Invoke();
+    }
+
+    private void ClearStatusUndo()
+    {
+        if (_statusUndo is null) return;
+        _statusUndo = null;
+        OnPropertyChanged(nameof(HasStatusUndo));
     }
 
     public string TaskFilter
@@ -2664,6 +2696,12 @@ public sealed class ExpenseEditorViewModel : NotifyObject
                 ? $"Falta {FormatBaseCurrencyAmount(PendingAmount)}"
                 : "A pagar";
     public bool IsPaymentSettled => PendingAmount <= 0;
+
+    /// <summary>Gasto ativo, com valor e com algo a pagar: pode ser quitado.</summary>
+    public bool CanSettle => IsActive && Subtotal > 0 && PendingAmount > 0;
+
+    /// <summary>Quita o gasto: o valor pago passa a ser o total na moeda base (arredondado às casas da moeda base).</summary>
+    public void Settle() => PaidAmount = decimal.Round(SubtotalBase, GetDecimalDigits(BaseCurrency), MidpointRounding.AwayFromZero);
     public bool IsBaseCurrency => string.Equals(NormalizeCurrency(Currency), BaseCurrency, StringComparison.OrdinalIgnoreCase);
     public bool HasLink => LinkEditorViewModel.IsHttpUrl(Link);
 
@@ -2752,6 +2790,7 @@ public sealed class ExpenseEditorViewModel : NotifyObject
             base.OnPropertyChanged(nameof(PendingLabel));
             base.OnPropertyChanged(nameof(PaymentStatusLabel));
             base.OnPropertyChanged(nameof(IsPaymentSettled));
+            base.OnPropertyChanged(nameof(CanSettle));
         }
 
         if (propertyName is nameof(Price))

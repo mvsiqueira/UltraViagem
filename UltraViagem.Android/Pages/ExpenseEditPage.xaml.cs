@@ -1,4 +1,5 @@
 using System.Globalization;
+using UltraViagem.Android.Controls;
 using UltraViagem.Core;
 
 namespace UltraViagem.Android.Pages;
@@ -37,6 +38,9 @@ public partial class ExpenseEditPage : ContentPage
         ActiveSwitch.IsToggled = source.IsActive;
 
         DeleteButton.IsVisible = isEdit;
+
+        // Só ao criar: num item existente o teclado cobriria a tela sem necessidade
+        if (!isEdit) TitleEntry.FocusWhenLoaded();
     }
 
     private void OnCancelClicked(object? sender, EventArgs e)

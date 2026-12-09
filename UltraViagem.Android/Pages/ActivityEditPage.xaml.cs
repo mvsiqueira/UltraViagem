@@ -2,7 +2,7 @@ using UltraViagem.Core;
 
 namespace UltraViagem.Android.Pages;
 
-public sealed record ActivityEditResult(string Title, string Type, string Color, string? Details);
+public sealed record ActivityEditResult(string Title, string Type, string Color, string? Details, bool HasPending);
 
 public partial class ActivityEditPage : ContentPage
 {
@@ -27,6 +27,7 @@ public partial class ActivityEditPage : ContentPage
         TitleEntry.Text   = activity.Title;
         TypeEntry.Text    = activity.Type;
         DetailsEntry.Text = activity.Details;
+        PendingSwitch.IsToggled = activity.HasPending;
         _selectedColor    = string.IsNullOrWhiteSpace(activity.Color) ? Palette[0] : activity.Color;
 
         BuildPalette();
@@ -97,7 +98,8 @@ public partial class ActivityEditPage : ContentPage
             title,
             (TypeEntry.Text ?? "").Trim(),
             _selectedColor,
-            string.IsNullOrWhiteSpace(DetailsEntry.Text) ? null : DetailsEntry.Text.Trim());
+            string.IsNullOrWhiteSpace(DetailsEntry.Text) ? null : DetailsEntry.Text.Trim(),
+            PendingSwitch.IsToggled);
 
         _tcs.TrySetResult(result);
         _ = Navigation.PopModalAsync();

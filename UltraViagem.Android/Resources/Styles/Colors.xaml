@@ -10,5 +10,6 @@
     <Color x:Key="TextMuted">#6B7280</Color>
     <Color x:Key="Border">#E5E7EB</Color>
     <Color x:Key="RowAlt">#F9FAFB</Color>
+    <Color x:Key="PendingRed">#DC2626</Color>      <!-- selo "!" de pendência (mesmo tom do app Windows) -->
 
 </ResourceDictionary>

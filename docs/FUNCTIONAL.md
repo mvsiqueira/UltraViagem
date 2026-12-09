@@ -432,6 +432,7 @@ A tela de gastos permite:
 - selecionar um card alterando o fundo do próprio card;
 - ativar/desativar um gasto por um controle visual de status no card;
 - ver no card o status de pagamento: "Quitado" (verde), "A pagar" ou "Falta X" (vermelho); gastos com valor zero não mostram status;
+- quitar um gasto: clicar no status "A pagar" ou "Falta X" do card preenche o valor pago com o total na moeda base e salva; a barra de status mostra a confirmação com o link **Desfazer**, que volta o valor pago anterior (o link some quando outra mensagem aparece). No editor, o link **Quitar** ao lado de "Pago em" faz o mesmo no campo, gravado ao aceitar a edição. Gasto inativo, zerado ou já quitado não oferece a quitação;
 - editar ou criar gastos expandindo o próprio card, sem abrir janela modal; ao abrir a edição (gasto novo ou existente), o cursor já cai no campo da descrição, com o texto selecionado;
 - ao abrir um card para edição (ou criar um gasto), a lista rola o mínimo necessário para o card expandido ficar inteiro visível;
 - editar descrição, empresa, link, observações, preço unitário, taxas unitárias, pessoas, quantidade, moeda, cotação do item e valor pago;
@@ -509,9 +510,9 @@ No topo, uma faixa teal com o nome e as datas da viagem. Abaixo, uma grade de bl
 
 - Mostra a versão ativa do roteiro; não é possível trocar de versão no celular.
 - Um cartão por dia, com o número do dia (D1, D2…), o resumo e a data.
-- As atividades aparecem em lista na ordem do horário, com uma barra na cor da atividade, título e tipo.
+- As atividades aparecem em lista na ordem do horário, com uma barra na cor da atividade, título e tipo. Atividades com pendência exibem o selo vermelho com "!" antes do título.
 - Tocar numa atividade com detalhes expande ou recolhe os detalhes; o indicador › só aparece nas atividades que têm detalhes.
-- Tocar e segurar numa atividade abre o editor: título, tipo, cor (paleta) e detalhes. Posição e duração não mudam, para não desarranjar a linha do tempo do desktop.
+- Tocar e segurar numa atividade abre o editor: título, pendência (liga/desliga), tipo, cor (paleta) e detalhes. Posição e duração não mudam, para não desarranjar a linha do tempo do desktop.
 - Ao abrir o Roteiro, se hoje for um dos dias da viagem, a tela já rola até esse dia.
 - Não é possível adicionar, excluir ou reordenar atividades, nem editar os dias.
 
@@ -521,7 +522,7 @@ No topo, uma faixa teal com o nome e as datas da viagem. Abaixo, uma grade de bl
 - Cada item mostra título, status (✓ pago ou "pendente" em vermelho) e valor na moeda base; itens inativos aparecem esmaecidos; gastos com valor zero não mostram status.
 - Tocar num item expande os detalhes: fornecedor, preço unitário na moeda do item, pessoas × quantidade, câmbio (quando a moeda é diferente da base), valor pago, observações e o link **Abrir reserva**.
 - Tocar e segurar abre o editor com todos os campos: título, categoria, fornecedor, link, observações, preço unitário, taxas, pessoas, quantidade, moeda, câmbio, valor pago e ativo. Há também o botão **Excluir**, com confirmação.
-- O botão **+** cria um gasto novo com os padrões da viagem (número de pessoas e moeda base).
+- O botão **+** cria um gasto novo com os padrões da viagem (número de pessoas e moeda base), já com o cursor no título e o teclado aberto.
 - Rodapé com **Estimado**, **Pago** e **A pagar** (em vermelho), e uma barra do quanto já foi pago. Só itens ativos entram nos totais.
 - Não existe a aba Moedas/cotações do desktop: o câmbio de cada gasto é informado manualmente.
 
@@ -530,14 +531,14 @@ No topo, uma faixa teal com o nome e as datas da viagem. Abaixo, uma grade de bl
 - Lista de dicas, com título e link ou texto.
 - Tocar numa dica com endereço válido abre o link no navegador.
 - Tocar e segurar edita título e URL, com opção de excluir.
-- O botão **+** cria uma dica nova.
+- O botão **+** cria uma dica nova, já com o cursor no título e o teclado aberto.
 
 ## Tarefas (Android)
 
 - Lista com caixa de conclusão, título e notas (as notas só aparecem quando preenchidas).
 - Tocar na caixa alterna entre pendente e concluída; tarefas concluídas aparecem riscadas.
 - Tocar e segurar edita título e notas, com opção de excluir.
-- O botão **+** cria uma tarefa nova.
+- O botão **+** cria uma tarefa nova, já com o cursor no título e o teclado aberto.
 
 ## Arquivos (Android)
 
@@ -559,4 +560,4 @@ Vale para viagens no Google Drive e no OneDrive. Viagens no armazenamento intern
 
 ## Exportação PDF (Android)
 
-**Exportar PDF**, no menu lateral, gera as mesmas seções do PDF do desktop (Roteiro, Gastos, Dicas e Tarefas) e abre o compartilhamento do Android, para salvar ou enviar. O arquivo leva o nome atual da viagem, como no desktop. O layout é equivalente ao do desktop, mas gerado por outro motor de PDF, então não é idêntico byte a byte.
+**Exportar PDF**, no menu lateral, gera as mesmas seções do PDF do desktop (Roteiro, Gastos, Dicas e Tarefas) e abre o compartilhamento do Android, para salvar ou enviar. O arquivo leva o nome atual da viagem, como no desktop. O layout é equivalente ao do desktop (inclusive o selo "!" das atividades com pendência), mas gerado por outro motor de PDF, então não é idêntico byte a byte.

@@ -318,12 +318,14 @@ public sealed class TripViewModel : BindableObject
 
     // ── Roteiro ──────────────────────────────────────────────
 
-    public async Task UpdateActivityAsync(ItineraryActivity act, string title, string type, string color, string? details)
+    public async Task UpdateActivityAsync(
+        ItineraryActivity act, string title, string type, string color, string? details, bool hasPending)
     {
         act.Title   = title;
         act.Type    = type;
         act.Color   = color;
         act.Details = details;
+        act.HasPending = hasPending;
         await SaveAsync();
     }
 
@@ -645,6 +647,7 @@ public sealed class ActivityRow : BindableObject
     public bool   HasType    => !string.IsNullOrWhiteSpace(_a.Type);
     public bool   HasDetails => !string.IsNullOrWhiteSpace(_a.Details);
     public string Details    => _a.Details ?? "";
+    public bool   HasPending => _a.HasPending;
 
     /// <summary>Notifica a UI após o ItineraryActivity ser editado.</summary>
     public void Refresh()
@@ -656,6 +659,7 @@ public sealed class ActivityRow : BindableObject
         OnPropertyChanged(nameof(HasDetails));
         OnPropertyChanged(nameof(Details));
         OnPropertyChanged(nameof(ShowDetails));
+        OnPropertyChanged(nameof(HasPending));
     }
 
     private bool _isExpanded;

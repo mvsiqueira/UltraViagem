@@ -43,7 +43,7 @@ public partial class ItineraryPage : ContentPage
         if (result == null) return;
 
         await TripViewModel.Current!.UpdateActivityAsync(
-            row.Source, result.Title, result.Type, result.Color, result.Details);
+            row.Source, result.Title, result.Type, result.Color, result.Details, result.HasPending);
         row.Refresh();
     }
 

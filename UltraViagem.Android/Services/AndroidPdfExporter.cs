@@ -90,7 +90,7 @@ public static class AndroidPdfExporter
         {
             ps.Orientation = Orientation.Landscape;
             ps.LeftMargin = ps.RightMargin = Unit.FromCentimeter(1.5);
-            ps.TopMargin    = Unit.FromCentimeter(2.4);
+            ps.TopMargin    = Unit.FromCentimeter(2.8);   // cabeçalho (título + seção + linha) ocupa ~1,6 cm abaixo dos 0,8 cm
             ps.BottomMargin = Unit.FromCentimeter(1.8);
             ps.HeaderDistance = Unit.FromCentimeter(0.8);
             ps.FooterDistance = Unit.FromCentimeter(0.8);
@@ -170,17 +170,34 @@ public static class AndroidPdfExporter
         for (int idx = 0; idx < days.Count; idx++)
         {
             var day = days[idx];
+
+            // O MigraDoc não sobrepõe elementos numa célula. Para o selo de pendência ficar no canto superior esquerdo
+            // do bloco, o dia com pendência usa duas linhas: uma faixa fina em cima (selo) e a linha do título embaixo.
+            // As demais células mesclam as duas linhas, e o dia continua com a altura normal.
+            bool hasBadge = day.Activities.Any(a => a.HasPending);
             var row = table.AddRow();
-            row.Height = Unit.FromPoint(28);
+            row.Height = Unit.FromPoint(hasBadge ? BadgeRowPt : 28);
             row.HeightRule = RowHeightRule.AtLeast;
             row.VerticalAlignment = VerticalAlignment.Center;
+
+            var titleRow = row;
+            if (hasBadge)
+            {
+                row.KeepWith = 1;
+                titleRow = table.AddRow();
+                titleRow.Height = Unit.FromPoint(28 - BadgeRowPt);
+                titleRow.HeightRule = RowHeightRule.AtLeast;
+                titleRow.VerticalAlignment = VerticalAlignment.Center;
+                row.Cells[0].MergeDown = 1;
+            }
 
             // borda inferior em toda a linha
             for (int c = 0; c <= slots; c++)
             {
-                row.Cells[c].Borders.Bottom.Width = 0.5;
-                row.Cells[c].Borders.Bottom.Color = C(BorderHex);
+                titleRow.Cells[c].Borders.Bottom.Width = 0.5;
+                titleRow.Cells[c].Borders.Bottom.Color = C(BorderHex);
             }
+            if (hasBadge) BottomBorder(row.Cells[0]);
 
             // rótulo do dia
             var dayDate = trip.StartDate?.AddDays(idx);
@@ -195,18 +212,27 @@ public static class AndroidPdfExporter
             {
                 int start = Math.Max(act.StartSlot, slot);
                 if (start >= slots) break;
-                for (int g = slot; g < start; g++)
-                    row.Cells[1 + g].Shading.Color = C(SlotEmpty);
+                for (int g = slot; g < start; g++) EmptySlot(row.Cells[1 + g], hasBadge);
 
                 int dur = Math.Max(1, act.DurationSlots);
                 int end = Math.Min(start + dur, slots);
                 int span = end - start;
 
                 var cell = row.Cells[1 + start];
-                cell.Shading.Color = C(act.Color);
-                if (span > 1) cell.MergeRight = span - 1;
-                cell.Borders.Left.Width = 0.5;
-                cell.Borders.Left.Color = C(BorderHex);
+                ActivityCell(cell, act.Color, span);
+                if (act.HasPending)
+                {
+                    PendingBadge(cell);
+                    cell.Borders.Bottom.Width = 0.25;            // cobre a emenda entre as duas linhas
+                    cell.Borders.Bottom.Color = C(act.Color);
+                    cell = titleRow.Cells[1 + start];
+                    ActivityCell(cell, act.Color, span);
+                }
+                else if (hasBadge)
+                {
+                    cell.MergeDown = 1;
+                    BottomBorder(cell);
+                }
 
                 var fg = C(ContrastColor(act.Color));
                 var pa = cell.AddParagraph(act.Title);
@@ -222,10 +248,57 @@ public static class AndroidPdfExporter
                 slot = end;
             }
 
-            for (int g = slot; g < slots; g++)
-                row.Cells[1 + g].Shading.Color = C(SlotEmpty);
+            for (int g = slot; g < slots; g++) EmptySlot(row.Cells[1 + g], hasBadge);
         }
     }
+
+    private const double BadgeRowPt  = 9;   // faixa do selo, dentro dos 28 pt da linha do dia
+    private const double BadgeSizePt = 8;
+
+    private static void ActivityCell(Cell cell, string color, int span)
+    {
+        cell.Shading.Color = C(color);
+        if (span > 1) cell.MergeRight = span - 1;
+        cell.Borders.Left.Width = 0.5;
+        cell.Borders.Left.Color = C(BorderHex);
+    }
+
+    private static void EmptySlot(Cell cell, bool mergeDown)
+    {
+        cell.Shading.Color = C(SlotEmpty);
+        if (!mergeDown) return;
+        cell.MergeDown = 1;
+        BottomBorder(cell);
+    }
+
+    private static void BottomBorder(Cell cell)
+    {
+        cell.Borders.Bottom.Width = 0.5;
+        cell.Borders.Bottom.Color = C(BorderHex);
+    }
+
+    /// <summary>Selo de pendência (círculo vermelho com "!") no canto superior esquerdo do bloco.</summary>
+    private static void PendingBadge(Cell cell)
+    {
+        cell.VerticalAlignment = VerticalAlignment.Top;
+        var p = cell.AddParagraph();
+        p.Format.Alignment = ParagraphAlignment.Left;
+        p.Format.LeftIndent = Unit.FromPoint(-2);   // aproxima da borda (a célula tem recuo padrão)
+        p.Format.Font.Size = 1;                     // a altura da faixa vem só da imagem
+        var img = p.AddImage(BadgeImage.Value);
+        img.LockAspectRatio = true;
+        img.Height = Unit.FromPoint(BadgeSizePt);
+    }
+
+    private static readonly Lazy<string> BadgeImage = new(() =>
+    {
+        const string name = "UltraViagem.Android.Pdf.pending-badge.png";
+        using var s = typeof(AndroidPdfExporter).Assembly.GetManifestResourceStream(name)
+                      ?? throw new FileNotFoundException($"Imagem embutida não encontrada: {name}");
+        using var ms = new MemoryStream();
+        s.CopyTo(ms);
+        return "base64:" + Convert.ToBase64String(ms.ToArray());
+    });
 
     // ── Dicas ─────────────────────────────────────────────────────────────
 

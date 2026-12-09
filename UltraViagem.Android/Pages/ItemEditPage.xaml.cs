@@ -1,3 +1,5 @@
+using UltraViagem.Android.Controls;
+
 namespace UltraViagem.Android.Pages;
 
 public sealed record ItemEditResult(string Field1, string Field2, bool Deleted);
@@ -50,6 +52,8 @@ public partial class ItemEditPage : ContentPage
         DeleteButton.IsVisible = isEdit;
         if (isEdit)
             DeleteButton.Text = $"Excluir {pageTitle.Replace("Editar ", "").ToLowerInvariant()}";
+        else
+            F1Entry.FocusWhenLoaded();   // só ao criar: num item existente o teclado cobriria a tela sem necessidade
     }
 
     private void OnCancelClicked(object? sender, EventArgs e)

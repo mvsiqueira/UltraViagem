@@ -8,8 +8,7 @@
 
 ## App Android
 
-- **Testar no aparelho as mudanças recentes** (teste em lote): gasto com valor zero sem status de pagamento, nome do PDF pelo nome da viagem e novas seções do PDF (Roteiro, Gastos, Dicas, Tarefas) e links azuis sublinhados. A versão com essas correções ainda não foi instalada no celular.
-- **Pendência no roteiro**: mostrar o selo "!" das atividades com pendência na tela do Roteiro e no PDF gerado pelo celular (no Windows, app e PDF já estão feitos; o Android já preserva o campo `hasPending` ao salvar).
+- **Testar no aparelho as mudanças recentes** (teste em lote): gasto com valor zero sem status de pagamento, nome do PDF pelo nome da viagem, novas seções do PDF (Roteiro, Gastos, Dicas, Tarefas), links azuis sublinhados, selo e interruptor de pendência no roteiro (tela e PDF) e foco no título ao criar gasto, dica ou tarefa. A versão com essas mudanças está na raiz do Google Drive (`UltraViagem.apk`), ainda não instalada no celular.
 - **Rever gastos (casas decimais e foco nos campos)**: revisar a formatação de casas decimais (valores) e o comportamento de foco/teclado ao editar os campos no `ExpenseEditPage` (ordem de foco, tipo de teclado numérico, seleção do conteúdo ao focar).
 - **Sincronizar My Maps**: hoje o bloco Mapa só abre o link do My Maps no navegador. Avaliar sincronizar/refletir o mapa (ex.: exibir embutido numa WebView como no desktop e/ou manter a URL/versão em dia).
 
@@ -56,6 +55,7 @@ O que falta para o app ficar completo como ferramenta de viagem:
 
 ### Gastos
 
+- ✅ **Quitar gasto**: clique no status "A pagar"/"Falta X" do card quita e salva, com **Desfazer** na barra de status (`AppViewModel.SetStatusWithUndo`, genérico para outras ações); link **Quitar** no editor ao lado de "Pago em". O valor pago vira o total na moeda base (`ExpenseEditorViewModel.Settle`). Em moeda estrangeira, se a cotação mudar depois, a diferença aparece como "Falta X" ou pago a mais (decisão: deixar assim).
 - ✅ **Duplicar gasto**: feito pelo arrasto com `Ctrl` (sem botão próprio, como nas outras telas). A cópia leva todos os dados, exceto o valor pago (zerado) (`AppViewModel.CopyExpense`).
 - ✅ **Ao abrir um gasto, rolar a tela se necessário**: ao entrar em edição (lápis, duplo clique ou `+ Novo Gasto`), a lista rola o mínimo para o card expandido ficar inteiro visível (`ScrollExpenseIntoView` em `MainWindow.xaml.cs`, após o layout).
 - ✅ **Enter nos campos numéricos do gasto**: aceitar a edição com `Enter` perdia o valor digitado em preço, taxas, cotação e valor pago (binding por `LostFocus`, e o campo ainda estava focado). `CompleteExpenseEdit` agora grava o campo focado antes de fechar; `RejectExpenseEdit` descarta o texto pendente, para o `Esc` não gravar o valor digitado ao fechar.
@@ -71,6 +71,9 @@ O que falta para o app ficar completo como ferramenta de viagem:
 
 Itens surgidos após usar o app numa viagem de verdade:
 
+- ✅ **Pendência no roteiro**: selo "!" antes do título na tela do Roteiro, interruptor "Pendência" no editor da atividade (`ActivityEditPage`) e selo no canto do bloco no PDF. O MigraDoc não sobrepõe elementos numa célula, então no PDF o dia com pendência usa duas linhas de tabela (faixa do selo + título) e as demais células mesclam as duas (`AndroidPdfExporter.ItineraryDiagram`).
+- ✅ **Cabeçalho do PDF nas páginas deitadas**: a tabela cobria a linha verde do cabeçalho (margem superior de 2,4 cm para um cabeçalho de ~2,4 cm). A margem superior das páginas deitadas passou para 2,8 cm, igual à das páginas em pé (`AndroidPdfExporter.NewSection`).
+- ✅ **Focar o título ao criar**: gasto, dica e tarefa novos abrem com o cursor no título e o teclado aberto (`EntryFocusExtensions.FocusWhenLoaded`). Só ao criar: ao abrir um item existente o teclado cobriria a tela.
 - ✅ **Resolver armazenamento OneDrive e Google Drive**: no Galaxy S24 (Android 16) a lista de locais do seletor de pasta do sistema (`ACTION_OPEN_DOCUMENT_TREE`) parou de abrir, deixando só o armazenamento interno acessível. Depois voltou a funcionar (provavelmente após resetar o seletor com `pm clear com.google.android.documentsui`, ou por atualização do Drive/Arquivos) e o **Google Drive voltou a aparecer no seletor**; o **OneDrive continua não aparecendo**. Solução adotada mesmo assim: acesso **via API nativa**, com backends plugáveis atrás de `ITripStorage` — mais rápido (scan paralelo) e independente das instabilidades do seletor. O caminho SAF para o Drive fica como plano B.
   - ✅ **Google Drive — feito e validado no aparelho** (listar, abrir, editar e salvar no Drive). Ver "Armazenamento na nuvem via API" abaixo.
   - ✅ **OneDrive — feito e validado no aparelho** (Microsoft Graph; listar, abrir, editar e salvar).

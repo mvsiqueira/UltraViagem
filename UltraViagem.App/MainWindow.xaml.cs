@@ -752,6 +752,43 @@ public partial class MainWindow : Window
         }
     }
 
+    // Clique no status "A pagar"/"Falta X" do card: quita o gasto e salva, com "Desfazer" na barra de status.
+    private void SettleExpense_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is not FrameworkElement { DataContext: ExpenseEditorViewModel expense } || !expense.CanSettle)
+        {
+            return;
+        }
+
+        _viewModel.SelectedExpense = expense;
+        if (expense.IsEditing)
+        {
+            // Em edição, só preenche o campo; grava ao aceitar a edição, como os demais campos.
+            expense.Settle();
+            return;
+        }
+
+        var previousPaid = expense.PaidAmount;
+        expense.Settle();
+        SaveExpensesInternal("");
+        _viewModel.SetStatusWithUndo($"\"{expense.Title}\" quitado ({expense.SubtotalBaseLabel}).", () =>
+        {
+            expense.PaidAmount = previousPaid;
+            SaveExpensesInternal($"Quitação de \"{expense.Title}\" desfeita.");
+        });
+    }
+
+    // Botão "Quitar" do editor: preenche o valor pago com o total; grava ao aceitar a edição.
+    private void SettleExpenseInEditor_Click(object sender, RoutedEventArgs e)
+    {
+        if (sender is FrameworkElement { DataContext: ExpenseEditorViewModel expense } && expense.CanSettle)
+        {
+            expense.Settle();
+        }
+    }
+
+    private void StatusUndo_Click(object sender, RoutedEventArgs e) => _viewModel.RunStatusUndo();
+
     private void OpenExpenseLink_Click(object sender, RoutedEventArgs e)
     {
         if (sender is FrameworkElement { DataContext: ExpenseEditorViewModel expense })

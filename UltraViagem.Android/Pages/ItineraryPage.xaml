@@ -55,9 +55,26 @@
                                                      VerticalOptions="Fill" />
 
                                             <VerticalStackLayout Grid.Column="1" Spacing="1" VerticalOptions="Center">
-                                                <Label Text="{Binding Title}"
-                                                       FontSize="14"
-                                                       TextColor="{StaticResource TextPrimary}" />
+                                                <Grid ColumnDefinitions="Auto,*">
+                                                    <!-- Selo de pendência -->
+                                                    <Border Grid.Column="0"
+                                                            BackgroundColor="{StaticResource PendingRed}"
+                                                            StrokeThickness="0"
+                                                            StrokeShape="RoundRectangle 8" Padding="0"
+                                                            HeightRequest="16" WidthRequest="16"
+                                                            Margin="0,2,6,0"
+                                                            VerticalOptions="Start"
+                                                            SemanticProperties.Description="Pendência"
+                                                            IsVisible="{Binding HasPending}">
+                                                        <Label Text="!" TextColor="White"
+                                                               FontSize="11" FontAttributes="Bold"
+                                                               FontAutoScalingEnabled="False"
+                                                               HorizontalOptions="Center" VerticalOptions="Center" />
+                                                    </Border>
+                                                    <Label Grid.Column="1" Text="{Binding Title}"
+                                                           FontSize="14"
+                                                           TextColor="{StaticResource TextPrimary}" />
+                                                </Grid>
                                                 <Label Text="{Binding TypeLabel}"
                                                        FontSize="11"
                                                        TextColor="{StaticResource TextMuted}"
