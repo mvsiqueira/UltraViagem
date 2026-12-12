@@ -140,8 +140,7 @@ Para preparar versões futuras:
 
 - Sem banco de dados local por enquanto.
 - Sem múltiplos JSONs por viagem.
-- Sem categorias de tarefas por enquanto.
-- Tarefas têm apenas `pendente` e `concluída`, com notas.
+- Tarefas têm categoria opcional (agrupamento como nos gastos), status `pendente`/`concluída` e notas.
 - Dicas são apenas `nome` e `link`, sem categorias.
 - Arquivos têm apenas nome de arquivo, sem texto, categoria ou associação por enquanto.
 - A edição do mapa acontece no Google My Maps; o app apenas guarda o link público e exibe o mapa.

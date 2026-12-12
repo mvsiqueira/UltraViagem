@@ -4,7 +4,7 @@ namespace UltraViagem.Core;
 
 /// <summary>
 /// Separa um texto livre em trechos de texto comum e endereços web (http/https), para os exportadores de PDF
-/// (Windows e Android) desenharem os endereços no estilo de link. Pontuação final colada ao endereço
+/// (Windows e Android) e a tela do app Windows (<c>LinkText</c>) desenharem os endereços no estilo de link. Pontuação final colada ao endereço
 /// (ex.: "veja https://site.com." ou "(https://site.com)") fica fora do link.
 /// </summary>
 public static partial class PdfLinks

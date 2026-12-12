@@ -9,6 +9,7 @@
 ## App Android
 
 - **Testar no aparelho as mudanças recentes** (teste em lote): gasto com valor zero sem status de pagamento, nome do PDF pelo nome da viagem, novas seções do PDF (Roteiro, Gastos, Dicas, Tarefas), links azuis sublinhados, selo e interruptor de pendência no roteiro (tela e PDF) e foco no título ao criar gasto, dica ou tarefa. A versão com essas mudanças está na raiz do Google Drive (`UltraViagem.apk`), ainda não instalada no celular.
+- **Categoria nas tarefas**: o Windows agrupa as tarefas por categoria (campo `category`). O Android já preserva o campo ao salvar, mas ainda não mostra nem edita a categoria nem agrupa a lista. Avaliar fazer como em Gastos.
 - **Rever gastos (casas decimais e foco nos campos)**: revisar a formatação de casas decimais (valores) e o comportamento de foco/teclado ao editar os campos no `ExpenseEditPage` (ordem de foco, tipo de teclado numérico, seleção do conteúdo ao focar).
 - **Sincronizar My Maps**: hoje o bloco Mapa só abre o link do My Maps no navegador. Avaliar sincronizar/refletir o mapa (ex.: exibir embutido numa WebView como no desktop e/ou manter a URL/versão em dia).
 
@@ -60,6 +61,15 @@ O que falta para o app ficar completo como ferramenta de viagem:
 - ✅ **Ao abrir um gasto, rolar a tela se necessário**: ao entrar em edição (lápis, duplo clique ou `+ Novo Gasto`), a lista rola o mínimo para o card expandido ficar inteiro visível (`ScrollExpenseIntoView` em `MainWindow.xaml.cs`, após o layout).
 - ✅ **Enter nos campos numéricos do gasto**: aceitar a edição com `Enter` perdia o valor digitado em preço, taxas, cotação e valor pago (binding por `LostFocus`, e o campo ainda estava focado). `CompleteExpenseEdit` agora grava o campo focado antes de fechar; `RejectExpenseEdit` descarta o texto pendente, para o `Esc` não gravar o valor digitado ao fechar.
 - ✅ **Gasto zerado não mostra status**: um gasto com subtotal 0 não exibe status de pagamento (antes aparecia "Quitado", porque o pendente também fica 0). `PaymentStatusLabel` em `AppViewModel.cs` retorna vazio quando `Subtotal == 0`. Corrigido também no app Android, onde o gasto zerado aparecia como "pendente" (`ExpenseRow.StatusLabel`).
+
+### Tarefas e navegação
+
+- ✅ **Ordem do menu lateral**: Visão Geral, Dados da viagem, Roteiro, Gastos, Dicas, Tarefas, Mapa, Arquivos, e depois **Exportar PDF** (mesma ação do botão da Visão Geral, que continua lá).
+- ✅ **Chave em vez de checkbox nas tarefas**: a conclusão usa a mesma chave liga/desliga do ativo dos gastos (estilo `ToggleSwitch` compartilhado em `MainWindow.xaml`), na tela de Tarefas e, menor, no card da Visão Geral.
+- ✅ **Categoria nas tarefas**: campo `category` no `TaskItem` (Core), editado no card ao lado do título. A tela agrupa por categoria como em Gastos (`TaskGroups`/`TaskCategoryGroupViewModel`, "X de Y concluídas", sem categoria = "Outros"), com arrasto de card dentro do grupo e arrasto do cabeçalho para mover o grupo. O PDF (Windows e Android) agrupa as tarefas quando alguma tem categoria (`TaskItem.GroupByCategory`). O Android preserva a categoria ao editar, mas ainda não a mostra nem agrupa.
+
+- ✅ **Links e risco nas notas das tarefas**: na tela de Tarefas, os endereços web das notas viram links clicáveis, no mesmo estilo do link das Dicas (propriedade anexada `LinkText.Text`, em `LinkText.cs`, que usa o mesmo `PdfLinks.Split` do PDF), e as notas de tarefa concluída também ficam riscadas, como o título.
+- ✅ **Mover entre categorias arrastando**: em Tarefas e em Gastos, soltar um card em outro grupo muda a categoria do item (no lugar do card alvo, ou no fim do grupo se solto no cabeçalho/espaço). Com `Ctrl`, vai uma cópia (no gasto, sem o valor pago). Em tarefas, soltar em "Outros" deixa a categoria vazia (`MoveTaskToGroup` / `MoveExpenseToGroup` no `AppViewModel`).
 
 ### Exportação PDF
 

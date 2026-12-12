@@ -82,7 +82,16 @@ public sealed class TaskItem
     public string Id { get; set; } = "";
     public string Title { get; set; } = "";
     public string Status { get; set; } = "pending";
+    public string? Category { get; set; }
     public string? Notes { get; set; }
+
+    /// <summary>Nome do grupo da tarefa: a categoria, ou "Outros" quando vazia (mesma regra dos gastos).</summary>
+    public static string CategoryName(string? category) =>
+        string.IsNullOrWhiteSpace(category) ? "Outros" : category.Trim();
+
+    /// <summary>Agrupa as tarefas por categoria, na ordem em que cada categoria aparece na lista.</summary>
+    public static IEnumerable<IGrouping<string, TaskItem>> GroupByCategory(IEnumerable<TaskItem> tasks) =>
+        tasks.GroupBy(task => CategoryName(task.Category), StringComparer.OrdinalIgnoreCase);
 }
 
 public sealed class LinkItem

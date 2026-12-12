@@ -15,6 +15,8 @@ Em todo o app Windows, os campos de texto editáveis (de uma ou de várias linha
 
 ## Menu Lateral (Sidebar)
 
+Itens, nesta ordem: **Visão Geral**, **Dados da viagem**, **Roteiro**, **Gastos**, **Dicas**, **Tarefas**, **Mapa**, **Arquivos** e **Exportar PDF** (ação, não tela: abre o mesmo diálogo do botão da Visão Geral). Embaixo ficam Configurações e Sobre.
+
 A sidebar é colapsável: clicar no logo + nome do app alterna entre o modo expandido (220 px) e o modo colapsado (68 px) com animação suave.
 
 - **Modo expandido**: ícone + label de cada item, logo com nome "UltraViagem" e painel de repositório visível.
@@ -109,28 +111,33 @@ Clicar em qualquer área do card também navega para o painel de roteiro.
 Tarefas têm:
 
 - título;
+- categoria (opcional);
 - status: `pending` ou `done`;
 - notas.
 
-Na visão geral, tarefa concluída aparece marcada, cinza e riscada.
+Na visão geral, cada tarefa tem uma chave liga/desliga (menor) e a concluída aparece cinza e riscada.
 
 Na tela de tarefas:
 
 - a lista é única, sem painel lateral de edição;
 - é possível filtrar todas, pendentes e concluídas;
 - o topo da tela mantém apenas a ação global `+ Nova Tarefa`;
-- cada card mostra checkbox de conclusão, título e notas (notas só aparecem se preenchidas);
-- a checkbox alterna o status entre `pending` e `done` (não há campo de status em edição);
+- as tarefas ficam agrupadas por categoria, como os gastos: cabeçalho com o nome da categoria e "X de Y concluídas"; tarefas sem categoria vão para **Outros**; os grupos seguem a ordem em que cada categoria aparece na lista;
+- cada card mostra a chave de conclusão (mesmo estilo da chave de ativo dos gastos), título e notas (notas só aparecem se preenchidas);
+- nas notas, endereços web (`http://`/`https://`) viram links que abrem no navegador padrão, no mesmo estilo do link das Dicas (cor de destaque, sem sublinhado, mais claro ao passar o mouse); a pontuação final fica fora do link, como no PDF;
+- tarefa concluída fica com título e notas em cinza e riscados (os links continuam clicáveis);
+- a chave alterna o status entre `pending` e `done` (não há campo de status em edição);
 - cada card tem ações por ícone para editar e excluir, no mesmo padrão da tela de gastos;
-- ao acionar editar (ou criar uma tarefa nova), o card expande mostrando os campos `Título` e `Notas` inline, com o cursor no `Título` e o texto selecionado;
+- ao acionar editar (ou criar uma tarefa nova), o card expande mostrando os campos `Título`, `Categoria` e `Notas` inline, com o cursor no `Título` e o texto selecionado;
 - os botões de ação trocam para aceitar (✓) e rejeitar (×) enquanto a edição está aberta;
 - `Enter` aceita a edição; `Shift+Enter` quebra linha no campo `Notas`; `Esc` descarta;
 - duplo clique no card também alterna entre editar e descartar;
-- aceitar persiste imediatamente e fecha o editor;
+- aceitar persiste imediatamente e fecha o editor; se a categoria mudou, a tarefa passa para o grupo correspondente (o reagrupamento espera o fim da edição, para o card não pular enquanto se digita);
 - rejeitar restaura os valores anteriores (ou descarta a tarefa se ela acabou de ser criada);
 - excluir remove a tarefa imediatamente e salva;
-- é possível reordenar as tarefas com drag-and-drop dentro da lista;
-- arrastar com `Ctrl` pressionado copia a tarefa (cursor com "+"): a cópia, com título, notas e status, entra onde for solta;
+- como em gastos, arrastar um card reordena dentro da própria categoria, e arrastar o cabeçalho move a categoria inteira (inclusive as tarefas escondidas pelo filtro);
+- soltar um card em outra categoria muda a categoria da tarefa: ela entra na posição do card alvo ou, se solta no cabeçalho ou no espaço do grupo, no fim dele (soltar em **Outros** deixa a categoria vazia); com `Ctrl`, a cópia é que vai para a outra categoria e a original fica onde estava;
+- arrastar com `Ctrl` pressionado copia a tarefa (cursor com "+"): a cópia, com título, categoria, notas e status, entra onde for solta;
 - botão `Salvar Tarefas` no rodapé da tela.
 
 ## Dicas
@@ -358,7 +365,7 @@ Os botões `−` e `+` no cabeçalho do painel alteram a largura em pixels de ca
 
 ## Exportação PDF
 
-O botão **Exportar PDF** na Visão Geral abre um diálogo de salvar, sugerindo como nome de arquivo o nome atual da viagem (ex.: `2027-01 Tailândia.pdf`; caracteres proibidos em nomes de arquivo viram espaço). Após confirmação, gera um PDF com todas as seções da viagem e abre automaticamente no visualizador padrão do sistema.
+O botão **Exportar PDF** na Visão Geral (ou o item **Exportar PDF** do menu lateral) abre um diálogo de salvar, sugerindo como nome de arquivo o nome atual da viagem (ex.: `2027-01 Tailândia.pdf`; caracteres proibidos em nomes de arquivo viram espaço). Após confirmação, gera um PDF com todas as seções da viagem e abre automaticamente no visualizador padrão do sistema.
 
 O PDF é gerado via **QuestPDF** (Community License) e contém as seguintes seções, nesta ordem.
 
@@ -401,7 +408,7 @@ Lista todas as dicas com título e URL/texto. O endereço sai como link; texto s
 
 ### Tarefas
 
-Lista todas as tarefas na mesma ordem do app. Checkboxes estilizadas:
+Lista todas as tarefas na mesma ordem do app. Se alguma tarefa tem categoria, a lista sai agrupada, com o nome de cada categoria (teal) como subtítulo, como na tela (sem categoria = **Outros**); se nenhuma tem, sai a lista simples. Checkboxes estilizadas:
 - **Concluída**: caixa teal com "✓" e título riscado em cinza.
 - **Pendente**: caixa com borda cinza.
 
@@ -427,7 +434,8 @@ A tela de gastos permite:
 - navegar por abas de itens, resumo e Moedas;
 - visualizar gastos como cards compactos agrupados por categoria, como transporte, hospedagem, passeios e outros;
 - reordenar gastos dentro da mesma categoria com drag-and-drop;
-- arrastar um gasto com `Ctrl` pressionado copia o gasto (cursor com "+"): a cópia entra onde for solta, na mesma categoria, com todos os dados exceto o valor pago (começa zerado); é a forma de duplicar um gasto, como nas outras telas;
+- soltar um gasto em outra categoria muda a categoria dele (no lugar do card alvo ou, se solto no cabeçalho ou no espaço do grupo, no fim dele) e salva; com `Ctrl`, a cópia vai para a outra categoria;
+- arrastar um gasto com `Ctrl` pressionado copia o gasto (cursor com "+"): a cópia entra onde for solta, na categoria do destino, com todos os dados exceto o valor pago (começa zerado); é a forma de duplicar um gasto, como nas outras telas;
 - reordenar categorias inteiras com drag-and-drop pelo cabeçalho do grupo;
 - selecionar um card alterando o fundo do próprio card;
 - ativar/desativar um gasto por um controle visual de status no card;

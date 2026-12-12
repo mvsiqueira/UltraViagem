@@ -55,7 +55,7 @@ UltraViagem.Core/
 ```
 
 - `AppConfig.cs`: configuração da raiz de viagens, moeda padrão, viagens recentes e favoritas.
-- `PdfLinks.cs`: separa texto livre em trechos de texto e endereços web, para os PDFs (Windows e Android) desenharem os links.
+- `PdfLinks.cs`: separa texto livre em trechos de texto e endereços web, para os PDFs (Windows e Android) e a tela do app Windows desenharem os links.
 - `Trip.cs`: modelo de dados principal da viagem.
 - `TripRepository.cs`: leitura e gravação de `config.json` e `trip.json`.
 
@@ -70,6 +70,7 @@ UltraViagem.App/
   AppViewModel.cs
   AboutWindow.xaml
   AboutWindow.xaml.cs
+  LinkText.cs
   MainWindow.xaml
   MainWindow.xaml.cs
   OleDragCursors.cs
@@ -83,6 +84,7 @@ UltraViagem.App/
 - `App.xaml`: estilos globais, paleta, templates de botões, navegação e scrollbars.
 - `AppViewModel.cs`: estado da UI, coleções editáveis e conversão entre modelo e tela.
 - `MainWindow.xaml`: layout principal, sidebar, visão geral, tarefas, dicas, mapa e arquivos.
+- `LinkText.cs`: propriedade anexada para TextBlock que mostra endereços web como links clicáveis (notas das tarefas).
 - `MainWindow.xaml.cs`: navegação, comandos, salvamento, WebView2 do mapa e integração com o repositório.
 - `OleDragCursors.cs`: cursores padrão de arrastar do Windows (mover/copiar), usados no arraste dos blocos do roteiro.
 - `AboutWindow.*`: janela `Sobre`, com descrição, autor, versão e data do build.

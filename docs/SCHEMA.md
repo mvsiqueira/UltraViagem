@@ -92,6 +92,7 @@ Representa uma versão do roteiro. Uma viagem pode ter múltiplas versões (ex.:
 | `id` | `string` | `""` | Identificador único gerado como `tarefa-{timestamp}`. |
 | `title` | `string` | `""` | Descrição da tarefa. |
 | `status` | `string` | `"pending"` | `"pending"` ou `"done"`. |
+| `category` | `string\|null` | `null` | Categoria para agrupar as tarefas (tela e PDF). Vazia = grupo "Outros". |
 | `notes` | `string\|null` | `null` | Notas adicionais. |
 
 ---

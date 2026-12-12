@@ -71,7 +71,13 @@ public static class AndroidPdfExporter
         if (trip.Tasks.Count > 0)
         {
             var s = NewSection(doc, trip, "Tarefas", landscape: false);
-            foreach (var task in trip.Tasks) TaskRow(s, task);
+            // Com categorias, agrupa como no app Windows (cabeçalho por categoria); sem nenhuma, lista simples.
+            var grouped = trip.Tasks.Any(t => !string.IsNullOrWhiteSpace(t.Category));
+            foreach (var group in TaskItem.GroupByCategory(trip.Tasks))
+            {
+                if (grouped) TaskGroupHeader(s, group.Key);
+                foreach (var task in group) TaskRow(s, task);
+            }
         }
 
         var renderer = new PdfDocumentRenderer { Document = doc };
@@ -314,6 +320,16 @@ public static class AndroidPdfExporter
     }
 
     // ── Tarefas ─────────────────────────────────────────────────────────
+
+    private static void TaskGroupHeader(Section section, string name)
+    {
+        var p = section.AddParagraph(name);
+        p.Format.Font.Size = 11; p.Format.Font.Bold = true;
+        p.Format.Font.Color = C(Accent);
+        p.Format.SpaceBefore = Unit.FromPoint(6);
+        p.Format.SpaceAfter = Unit.FromPoint(5);
+        p.Format.KeepWithNext = true;
+    }
 
     private static void TaskRow(Section section, TaskItem task)
     {

@@ -76,8 +76,16 @@ public static class TripPdfExporter
                     ConfigurePortraitPage(page, trip, "Tarefas");
                     page.Content().PaddingTop(10).Column(col =>
                     {
-                        foreach (var task in trip.Tasks)
-                            col.Item().PaddingBottom(4).Element(c => TaskRow(c, task));
+                        // Com categorias, agrupa como na tela (cabeçalho por categoria); sem nenhuma, lista simples.
+                        var grouped = trip.Tasks.Any(t => !string.IsNullOrWhiteSpace(t.Category));
+                        foreach (var group in TaskItem.GroupByCategory(trip.Tasks))
+                        {
+                            if (grouped)
+                                col.Item().PaddingTop(6).PaddingBottom(5)
+                                   .Text(group.Key).FontSize(11).SemiBold().FontColor(Accent);
+                            foreach (var task in group)
+                                col.Item().PaddingBottom(4).Element(c => TaskRow(c, task));
+                        }
                     });
                 });
             }

@@ -57,6 +57,7 @@ public sealed class AppViewModel : NotifyObject
     public ObservableCollection<BankRowViewModel> BankRows { get; } = [];
     public ObservableCollection<ItineraryVersionTabViewModel> VersionTabs { get; } = [];
     public ObservableCollection<TaskEditorViewModel> AllTasks { get; } = [];
+    public ObservableCollection<TaskCategoryGroupViewModel> TaskGroups { get; } = [];
     public ObservableCollection<TaskEditorViewModel> Tasks { get; } = [];
     public ObservableCollection<LinkEditorViewModel> Tips { get; } = [];
     public ObservableCollection<AttachmentEditorViewModel> Attachments { get; } = [];
@@ -548,13 +549,10 @@ public sealed class AppViewModel : NotifyObject
         TasksChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    public void MoveTask(TaskEditorViewModel task, int targetIndexInTasks)
+    /// <summary>Move a tarefa para a posição do alvo (o arrasto só é aceito dentro da mesma categoria).</summary>
+    public void MoveTask(TaskEditorViewModel task, TaskEditorViewModel targetTask)
     {
-        var targetTask = targetIndexInTasks >= 0 && targetIndexInTasks < Tasks.Count
-            ? Tasks[targetIndexInTasks]
-            : null;
-
-        if (targetTask is null || ReferenceEquals(targetTask, task))
+        if (ReferenceEquals(targetTask, task))
         {
             return;
         }
@@ -573,16 +571,86 @@ public sealed class AppViewModel : NotifyObject
     }
 
     /// <summary>
-    /// Arrasto com Ctrl: cria uma cópia da tarefa na posição do alvo (antes dele se veio de baixo, depois se veio de cima,
-    /// como o arrasto normal). Sem alvo, a cópia vai para o fim. A cópia mantém título, notas e status.
+    /// Move todas as tarefas de uma categoria para antes (arrastando para cima) ou depois (para baixo) do grupo alvo.
+    /// Inclui as tarefas escondidas pelo filtro, para o grupo continuar inteiro.
     /// </summary>
-    public TaskEditorViewModel CopyTask(TaskEditorViewModel source, int targetIndexInTasks)
+    public void MoveTaskGroup(TaskCategoryGroupViewModel group, TaskCategoryGroupViewModel targetGroup)
+    {
+        if (ReferenceEquals(group, targetGroup)) return;
+
+        static bool InGroup(TaskEditorViewModel task, string name) =>
+            string.Equals(task.CategoryName, name, StringComparison.OrdinalIgnoreCase);
+
+        var moving = AllTasks.Where(task => InGroup(task, group.Name)).ToList();
+        var targetItems = AllTasks.Where(task => InGroup(task, targetGroup.Name)).ToList();
+        if (moving.Count == 0 || targetItems.Count == 0) return;
+
+        var isDraggingDown = TaskGroups.IndexOf(group) < TaskGroups.IndexOf(targetGroup);
+        var anchor = isDraggingDown ? targetItems[^1] : targetItems[0];
+
+        foreach (var task in moving)
+            AllTasks.Remove(task);
+
+        var insertAt = AllTasks.IndexOf(anchor) + (isDraggingDown ? 1 : 0);
+        for (var i = moving.Count - 1; i >= 0; i--)
+            AllTasks.Insert(insertAt, moving[i]);
+
+        ApplyTaskFilter();
+        TasksChanged?.Invoke(this, EventArgs.Empty);
+    }
+
+    /// <summary>
+    /// Arrasto de uma tarefa para outra categoria: a tarefa (ou uma cópia, com Ctrl) passa a ter a categoria do grupo
+    /// de destino e entra na posição do alvo (depois dele se veio de cima, antes se veio de baixo). Solta no cabeçalho
+    /// ou no espaço do grupo, vai para o fim do grupo. O grupo "Outros" deixa a categoria vazia.
+    /// </summary>
+    public TaskEditorViewModel? MoveTaskToGroup(TaskEditorViewModel task, TaskCategoryGroupViewModel targetGroup,
+        TaskEditorViewModel? targetTask, bool copy)
+    {
+        var anchor = targetTask ?? targetGroup.Items.LastOrDefault();
+        if (anchor is null || ReferenceEquals(anchor, task) || !AllTasks.Contains(anchor)) return null;
+
+        var after = targetTask is null || AllTasks.IndexOf(task) < AllTasks.IndexOf(anchor);
+        var category = string.Equals(targetGroup.Name, TaskItem.CategoryName(null), StringComparison.OrdinalIgnoreCase)
+            ? ""
+            : targetGroup.Name;
+
+        TaskEditorViewModel item;
+        if (copy)
+        {
+            item = TaskEditorViewModel.FromTask(task.ToTaskItem());
+            item.Id = $"tarefa-{DateTime.Now:yyyyMMddHHmmssfff}";
+            item.PropertyChanged += Task_PropertyChanged;
+        }
+        else
+        {
+            item = task;
+            AllTasks.Remove(task);
+        }
+
+        // Sem o handler: o reagrupamento e o aviso de alteração acontecem uma vez só, no fim.
+        _isLoadingTasks = true;
+        item.Category = category;
+        _isLoadingTasks = false;
+
+        AllTasks.Insert(AllTasks.IndexOf(anchor) + (after ? 1 : 0), item);
+        ApplyTaskFilter();
+        SelectedTask = item;
+        RefreshSummary();
+        TasksChanged?.Invoke(this, EventArgs.Empty);
+        return item;
+    }
+
+    /// <summary>
+    /// Arrasto com Ctrl: cria uma cópia da tarefa na posição do alvo (antes dele se veio de baixo, depois se veio de cima,
+    /// como o arrasto normal). Sem alvo, a cópia vai para o fim. A cópia mantém título, categoria, notas e status.
+    /// </summary>
+    public TaskEditorViewModel CopyTask(TaskEditorViewModel source, TaskEditorViewModel? target)
     {
         var copy = TaskEditorViewModel.FromTask(source.ToTaskItem());
         copy.Id = $"tarefa-{DateTime.Now:yyyyMMddHHmmssfff}";
         copy.PropertyChanged += Task_PropertyChanged;
 
-        var target = targetIndexInTasks >= 0 && targetIndexInTasks < Tasks.Count ? Tasks[targetIndexInTasks] : null;
         AllTasks.Insert(CopyInsertIndex(AllTasks, source, target), copy);
 
         ApplyTaskFilter();
@@ -1279,6 +1347,43 @@ public sealed class AppViewModel : NotifyObject
         return copy;
     }
 
+    /// <summary>
+    /// Arrasto de um gasto para outra categoria: o gasto (ou uma cópia, com Ctrl, sem o valor pago) passa a ter a
+    /// categoria do grupo de destino, na mesma regra de posição das tarefas (<see cref="MoveTaskToGroup"/>).
+    /// </summary>
+    public ExpenseEditorViewModel? MoveExpenseToGroup(ExpenseEditorViewModel expense, ExpenseCategoryGroupViewModel targetGroup,
+        ExpenseEditorViewModel? targetExpense, bool copy)
+    {
+        var anchor = targetExpense ?? targetGroup.Items.LastOrDefault();
+        if (anchor is null || ReferenceEquals(anchor, expense) || !Expenses.Contains(anchor)) return null;
+
+        var after = targetExpense is null || Expenses.IndexOf(expense) < Expenses.IndexOf(anchor);
+
+        ExpenseEditorViewModel item;
+        if (copy)
+        {
+            item = ExpenseEditorViewModel.FromExpense(expense.ToExpenseItem());
+            item.Id = $"gasto-{DateTime.Now:yyyyMMddHHmmssfff}";
+            item.PaidAmount = 0;
+            item.PropertyChanged += Expense_PropertyChanged;
+        }
+        else
+        {
+            item = expense;
+            Expenses.Remove(expense);
+        }
+
+        _isLoadingExpenses = true;
+        item.Type = targetGroup.Name;
+        _isLoadingExpenses = false;
+
+        Expenses.Insert(Expenses.IndexOf(anchor) + (after ? 1 : 0), item);
+        SelectedExpense = item;
+        RefreshBudget();
+        ExpensesChanged?.Invoke(this, EventArgs.Empty);
+        return item;
+    }
+
     public void DeleteSelectedExpense()
     {
         if (SelectedExpense is null)
@@ -1430,6 +1535,9 @@ public sealed class AppViewModel : NotifyObject
             Itinerary[i].Number = i + 1;
     }
 
+    /// <summary>Reagrupa as tarefas (ex.: ao concluir a edição, quando a categoria pode ter mudado).</summary>
+    public void RefreshTaskGroups() => ApplyTaskFilter();
+
     private void ApplyTaskFilter()
     {
         IEnumerable<TaskEditorViewModel> source = AllTasks;
@@ -1441,7 +1549,12 @@ public sealed class AppViewModel : NotifyObject
         };
 
         var selectedId = SelectedTask?.Id;
-        Tasks.ReplaceWith(source);
+        var groups = source
+            .GroupBy(task => task.CategoryName, StringComparer.OrdinalIgnoreCase)
+            .Select(group => new TaskCategoryGroupViewModel(group.Key, group.ToList()))
+            .ToList();
+        Tasks.ReplaceWith(groups.SelectMany(group => group.Items));
+        TaskGroups.ReplaceWith(groups);
         SelectedTask = Tasks.FirstOrDefault(task => task.Id == selectedId) ?? Tasks.FirstOrDefault();
     }
 
@@ -1452,12 +1565,17 @@ public sealed class AppViewModel : NotifyObject
             return;
         }
 
-        if (e.PropertyName is nameof(TaskEditorViewModel.IsEditing) or nameof(TaskEditorViewModel.IsSelectedForEdit) or nameof(TaskEditorViewModel.HasNotes))
+        if (e.PropertyName is nameof(TaskEditorViewModel.IsEditing) or nameof(TaskEditorViewModel.IsSelectedForEdit) or nameof(TaskEditorViewModel.HasNotes) or nameof(TaskEditorViewModel.CategoryName))
         {
             return;
         }
 
         if (e.PropertyName is nameof(TaskEditorViewModel.Status))
+        {
+            ApplyTaskFilter();
+        }
+        else if (e.PropertyName is nameof(TaskEditorViewModel.Category) &&
+                 sender is TaskEditorViewModel { IsEditing: false })
         {
             ApplyTaskFilter();
         }
@@ -1766,6 +1884,7 @@ public sealed class TaskEditorViewModel : NotifyObject
     private string _id = "";
     private string _title = "";
     private string _status = "pending";
+    private string _category = "";
     private string _notes = "";
     private bool _isEditing;
     private bool _isSelectedForEdit;
@@ -1777,6 +1896,8 @@ public sealed class TaskEditorViewModel : NotifyObject
         get => _status;
         set => SetField(ref _status, value == "done" ? "done" : "pending");
     }
+    public string Category { get => _category; set => SetField(ref _category, value); }
+    public string CategoryName => TaskItem.CategoryName(Category);
     public string Notes { get => _notes; set => SetField(ref _notes, value); }
     public bool IsEditing { get => _isEditing; set => SetField(ref _isEditing, value); }
     public bool IsSelectedForEdit { get => _isSelectedForEdit; set => SetField(ref _isSelectedForEdit, value); }
@@ -1799,6 +1920,7 @@ public sealed class TaskEditorViewModel : NotifyObject
             Id = task.Id,
             Title = task.Title,
             Status = task.Status == "done" ? "done" : "pending",
+            Category = task.Category ?? "",
             Notes = task.Notes ?? ""
         };
     }
@@ -1810,6 +1932,7 @@ public sealed class TaskEditorViewModel : NotifyObject
             Id = string.IsNullOrWhiteSpace(Id) ? $"tarefa-{Guid.NewGuid():N}" : Id.Trim(),
             Title = Title.Trim(),
             Status = Status == "done" ? "done" : "pending",
+            Category = string.IsNullOrWhiteSpace(Category) ? null : Category.Trim(),
             Notes = string.IsNullOrWhiteSpace(Notes) ? null : Notes.Trim()
         };
     }
@@ -1825,6 +1948,10 @@ public sealed class TaskEditorViewModel : NotifyObject
         if (propertyName is nameof(Notes))
         {
             base.OnPropertyChanged(nameof(HasNotes));
+        }
+        if (propertyName is nameof(Category))
+        {
+            base.OnPropertyChanged(nameof(CategoryName));
         }
     }
 }
@@ -2884,6 +3011,28 @@ public sealed class ExpenseCategoryGroupViewModel : NotifyObject
     public string Name { get; }
     public string TotalLabel { get => _totalLabel; set => SetField(ref _totalLabel, value); }
     public IReadOnlyList<ExpenseEditorViewModel> Items { get; }
+}
+
+public sealed class TaskCategoryGroupViewModel : NotifyObject
+{
+    public TaskCategoryGroupViewModel(string name, IReadOnlyList<TaskEditorViewModel> items)
+    {
+        Name = name;
+        Items = items;
+    }
+
+    public string Name { get; }
+    public IReadOnlyList<TaskEditorViewModel> Items { get; }
+    public string CountLabel
+    {
+        get
+        {
+            var done = Items.Count(task => task.IsDone);
+            return $"{done} de {Items.Count} concluída{(Items.Count == 1 ? "" : "s")}";
+        }
+    }
+
+    public void RefreshCount() => OnPropertyChanged(nameof(CountLabel));
 }
 
 public sealed class CurrencyRateViewModel : NotifyObject

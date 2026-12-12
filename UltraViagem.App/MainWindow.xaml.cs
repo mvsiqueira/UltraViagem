@@ -32,6 +32,8 @@ public partial class MainWindow : Window
     private LocalSettings _settings = new();
     private System.Windows.Point _attachmentDragStartPoint;
     private System.Windows.Point _taskDragStartPoint;
+    private DependencyObject? _taskDragSource;
+    private bool _pendingTaskDragIsGroup;
     private System.Windows.Point _tipDragStartPoint;
     private System.Windows.Point _expenseDragStartPoint;
     private DependencyObject? _expenseDragSource;
@@ -542,10 +544,7 @@ public partial class MainWindow : Window
         }
         else if (e.Data.GetDataPresent(typeof(ExpenseEditorViewModel)))
         {
-            var expense = e.Data.GetData(typeof(ExpenseEditorViewModel)) as ExpenseEditorViewModel;
-            var sourceGroup = _viewModel.ExpenseGroups.FirstOrDefault(g => g.Items.Contains(expense));
-            var targetGroup = FindExpenseCategoryGroup(e.OriginalSource as DependencyObject);
-            e.Effects = sourceGroup is not null && targetGroup is not null && ReferenceEquals(sourceGroup, targetGroup)
+            e.Effects = FindExpenseCategoryGroup(e.OriginalSource as DependencyObject) is not null
                 ? MoveOrCopyEffect(e)
                 : System.Windows.DragDropEffects.None;
         }
@@ -576,9 +575,23 @@ public partial class MainWindow : Window
         {
             var expense = e.Data.GetData(typeof(ExpenseEditorViewModel)) as ExpenseEditorViewModel;
             var targetExpense = FindExpenseEditorViewModel(e.OriginalSource as DependencyObject);
-            if (expense is not null && targetExpense is not null)
+            var dropGroup = FindExpenseCategoryGroup(e.OriginalSource as DependencyObject);
+            var expenseSourceGroup = _viewModel.ExpenseGroups.FirstOrDefault(g => g.Items.Contains(expense));
+            if (expense is not null && dropGroup is not null && expenseSourceGroup is not null &&
+                !ReferenceEquals(expenseSourceGroup, dropGroup))
             {
-                var sourceGroup = _viewModel.ExpenseGroups.FirstOrDefault(g => g.Items.Contains(expense));
+                // Solto em outra categoria (num cartão, no cabeçalho ou no espaço do grupo): muda a categoria do gasto.
+                var copy = IsCopyDrag(e);
+                if (_viewModel.MoveExpenseToGroup(expense, dropGroup, targetExpense, copy) is not null)
+                {
+                    SaveExpensesInternal(copy
+                        ? $"Gasto copiado para \"{dropGroup.Name}\" e salvo."
+                        : $"Gasto movido para \"{dropGroup.Name}\" e salvo.");
+                }
+            }
+            else if (expense is not null && targetExpense is not null)
+            {
+                var sourceGroup = expenseSourceGroup;
                 var targetGroup = _viewModel.ExpenseGroups.FirstOrDefault(g => g.Items.Contains(targetExpense));
                 if (sourceGroup is not null && ReferenceEquals(sourceGroup, targetGroup))
                 {
@@ -1085,11 +1098,13 @@ public partial class MainWindow : Window
     private void TasksList_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         _taskDragStartPoint = e.GetPosition(null);
+        _taskDragSource = e.OriginalSource as DependencyObject;
+        _pendingTaskDragIsGroup = FindAncestorWithTag(_taskDragSource, "GroupHeader") is not null;
     }
 
     private void TasksList_PreviewMouseMove(object sender, System.Windows.Input.MouseEventArgs e)
     {
-        if (e.LeftButton != MouseButtonState.Pressed || _viewModel.SelectedTask is null || _viewModel.SelectedTask.IsEditing)
+        if (e.LeftButton != MouseButtonState.Pressed)
         {
             return;
         }
@@ -1101,45 +1116,96 @@ public partial class MainWindow : Window
             return;
         }
 
-        System.Windows.DragDrop.DoDragDrop(TasksList, _viewModel.SelectedTask, System.Windows.DragDropEffects.Move | System.Windows.DragDropEffects.Copy);
+        if (_pendingTaskDragIsGroup)
+        {
+            if (FindTaskCategoryGroup(_taskDragSource) is { } group)
+            {
+                System.Windows.DragDrop.DoDragDrop(TasksList, group, System.Windows.DragDropEffects.Move);
+            }
+        }
+        else if (_viewModel.SelectedTask is { IsEditing: false } task)
+        {
+            System.Windows.DragDrop.DoDragDrop(TasksList, task, System.Windows.DragDropEffects.Move | System.Windows.DragDropEffects.Copy);
+        }
     }
 
+    // Como em Gastos: o cabeçalho arrasta a categoria inteira; um cartão se move dentro da categoria ou,
+    // solto em outro grupo, passa para aquela categoria.
     private void TasksList_DragOver(object sender, System.Windows.DragEventArgs e)
     {
-        e.Effects = e.Data.GetDataPresent(typeof(TaskEditorViewModel))
-            ? MoveOrCopyEffect(e)
-            : System.Windows.DragDropEffects.None;
+        if (e.Data.GetDataPresent(typeof(TaskCategoryGroupViewModel)))
+        {
+            e.Effects = System.Windows.DragDropEffects.Move;
+        }
+        else if (e.Data.GetData(typeof(TaskEditorViewModel)) is TaskEditorViewModel task)
+        {
+            e.Effects = FindTaskCategoryGroup(e.OriginalSource as DependencyObject) is not null
+                ? MoveOrCopyEffect(e)
+                : System.Windows.DragDropEffects.None;
+        }
+        else
+        {
+            e.Effects = System.Windows.DragDropEffects.None;
+        }
+
         e.Handled = true;
     }
 
     private void TasksList_Drop(object sender, System.Windows.DragEventArgs e)
     {
-        if (!e.Data.GetDataPresent(typeof(TaskEditorViewModel)))
+        if (e.Data.GetData(typeof(TaskCategoryGroupViewModel)) is TaskCategoryGroupViewModel group)
+        {
+            if (FindTaskCategoryGroup(e.OriginalSource as DependencyObject) is { } targetGroup)
+            {
+                _viewModel.MoveTaskGroup(group, targetGroup);
+            }
+
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Data.GetData(typeof(TaskEditorViewModel)) is not TaskEditorViewModel task)
         {
             return;
         }
 
-        var task = e.Data.GetData(typeof(TaskEditorViewModel)) as TaskEditorViewModel;
-        if (task is null)
+        var sourceGroup = _viewModel.TaskGroups.FirstOrDefault(g => g.Items.Contains(task));
+        var targetTask = FindAncestor<ContentPresenter>(e.OriginalSource as DependencyObject)?.DataContext as TaskEditorViewModel;
+        var dropGroup = FindTaskCategoryGroup(e.OriginalSource as DependencyObject);
+        if (sourceGroup is not null && ReferenceEquals(sourceGroup, dropGroup))
         {
-            return;
+            // Solto no espaço do grupo, fora de um cartão: vai para o fim da categoria.
+            targetTask ??= sourceGroup.Items[^1];
+            if (IsCopyDrag(e)) _viewModel.CopyTask(task, targetTask);
+            else               _viewModel.MoveTask(task, targetTask);
+        }
+        else if (dropGroup is not null)
+        {
+            var copy = IsCopyDrag(e);
+            if (_viewModel.MoveTaskToGroup(task, dropGroup, targetTask, copy) is not null)
+            {
+                _viewModel.StatusMessage = copy
+                    ? $"Tarefa copiada para \"{dropGroup.Name}\"."
+                    : $"Tarefa movida para \"{dropGroup.Name}\".";
+            }
         }
 
-        var targetIndex = GetTaskDropIndex(e.OriginalSource);
-        if (IsCopyDrag(e)) _viewModel.CopyTask(task, targetIndex);
-        else               _viewModel.MoveTask(task, targetIndex);
         e.Handled = true;
     }
 
-    private int GetTaskDropIndex(object originalSource)
+    private static TaskCategoryGroupViewModel? FindTaskCategoryGroup(DependencyObject? current)
     {
-        var cp = FindAncestor<ContentPresenter>(originalSource as DependencyObject);
-        if (cp?.DataContext is TaskEditorViewModel target)
+        while (current is not null)
         {
-            return _viewModel.Tasks.IndexOf(target);
+            if (current is ContentPresenter { DataContext: TaskCategoryGroupViewModel group })
+            {
+                return group;
+            }
+
+            current = VisualTreeHelper.GetParent(current);
         }
 
-        return Math.Max(_viewModel.Tasks.Count - 1, 0);
+        return null;
     }
 
     private void SelectTaskCard_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
@@ -1245,6 +1311,7 @@ public partial class MainWindow : Window
     private void CompleteTaskEdit(TaskEditorViewModel task)
     {
         task.IsEditing = false;
+        _viewModel.RefreshTaskGroups();
         _viewModel.SelectedTask = task;
         _taskEditSnapshots.Remove(task);
         _newTaskEdits.Remove(task);
@@ -1268,6 +1335,7 @@ public partial class MainWindow : Window
         }
 
         task.IsEditing = false;
+        _viewModel.RefreshTaskGroups();
         _viewModel.SelectedTask = task;
         SaveTasksInternal("Edição descartada.");
     }
@@ -1277,39 +1345,35 @@ public partial class MainWindow : Window
         task.Id = snapshot.Id;
         task.Title = snapshot.Title;
         task.Status = snapshot.Status == "done" ? "done" : "pending";
+        task.Category = snapshot.Category ?? "";
         task.Notes = snapshot.Notes ?? "";
     }
 
     private System.Windows.Controls.TextBox? FindTaskTitleEditor(TaskEditorViewModel task)
     {
-        var presenter = TaskItemsPresenter(TasksPanel);
-        if (presenter is null)
-        {
-            return null;
-        }
+        // A lista é agrupada por categoria: procura o cartão da tarefa em qualquer grupo.
+        return FindTaskCard(TasksList, task) is { } card
+            ? FindVisualChildByName<System.Windows.Controls.TextBox>(card, "TaskTitleEditor")
+            : null;
+    }
 
-        for (var i = 0; i < presenter.Items.Count; i++)
+    private static ContentPresenter? FindTaskCard(DependencyObject parent, TaskEditorViewModel task)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
         {
-            if (!ReferenceEquals(presenter.Items[i], task))
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is ContentPresenter { Content: TaskEditorViewModel vm } presenter && ReferenceEquals(vm, task))
             {
-                continue;
+                return presenter;
             }
 
-            var container = presenter.ItemContainerGenerator.ContainerFromIndex(i) as DependencyObject;
-            if (container is null)
+            if (FindTaskCard(child, task) is { } nested)
             {
-                return null;
+                return nested;
             }
-
-            return FindVisualChildByName<System.Windows.Controls.TextBox>(container, "TaskTitleEditor");
         }
 
         return null;
-    }
-
-    private static ItemsControl? TaskItemsPresenter(DependencyObject root)
-    {
-        return FindVisualChild<ItemsControl>(root);
     }
 
     private static T? FindVisualChildByName<T>(DependencyObject parent, string name) where T : FrameworkElement
