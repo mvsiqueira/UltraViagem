@@ -3009,6 +3009,7 @@
                                                         <RowDefinition Height="Auto" />
                                                         <RowDefinition Height="Auto" />
                                                         <RowDefinition Height="Auto" />
+                                                        <RowDefinition Height="Auto" />
                                                     </Grid.RowDefinitions>
 
                                                     <!-- Row 0: Título + Duração + Tipo -->
@@ -3041,24 +3042,25 @@
                                                         </Button>
                                                     </StackPanel>
 
-                                                    <!-- Row 1: Detalhes + Dados adicionais -->
-                                                    <StackPanel Grid.Row="1" Margin="0,0,10,8">
+                                                    <!-- Row 1: Detalhes -->
+                                                    <StackPanel Grid.Row="1" Grid.ColumnSpan="4" Margin="0,0,0,8">
                                                         <TextBlock Text="Detalhes" Style="{StaticResource Caption}" />
                                                         <TextBox Text="{Binding EditingActivity.EditDetails, UpdateSourceTrigger=PropertyChanged}"
                                                                  Height="64" TextWrapping="Wrap"
                                                                  VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
                                                                  PreviewKeyDown="MultilineEditField_PreviewKeyDown" />
                                                     </StackPanel>
-                                                    <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,0,0,8">
+                                                    <!-- Dados adicionais abaixo de Detalhes: mínimo de 3 linhas, cresce com o conteúdo -->
+                                                    <StackPanel Grid.Row="2" Grid.ColumnSpan="4" Margin="0,0,0,8">
                                                         <TextBlock Text="Dados adicionais" Style="{StaticResource Caption}" />
                                                         <TextBox Text="{Binding EditingActivity.EditAdditionalData, UpdateSourceTrigger=PropertyChanged}"
-                                                                 Height="64" TextWrapping="Wrap"
+                                                                 MinLines="3" TextWrapping="Wrap"
                                                                  VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
                                                                  PreviewKeyDown="MultilineEditField_PreviewKeyDown" />
                                                     </StackPanel>
 
-                                                    <!-- Row 2: Ícone + Cor (esquerda) | Copiar Estilo / Colar Estilo / Duplicar Atividade (direita) -->
-                                                    <DockPanel Grid.Row="2" Grid.ColumnSpan="4">
+                                                    <!-- Row 3: Ícone + Cor (esquerda) | Copiar Estilo / Colar Estilo / Duplicar Atividade (direita) -->
+                                                    <DockPanel Grid.Row="3" Grid.ColumnSpan="4">
                                                         <Button DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,0,0"
                                                                 Style="{StaticResource SecondaryButton}" Click="CopyEditActivity_Click">
                                                             <StackPanel Orientation="Horizontal">
@@ -3438,6 +3440,7 @@
                                                                 <RowDefinition Height="Auto" />
                                                                 <RowDefinition Height="Auto" />
                                                                 <RowDefinition Height="Auto" />
+                                                                <RowDefinition Height="Auto" />
                                                             </Grid.RowDefinitions>
 
                                                             <StackPanel Grid.Row="0" Margin="0,0,10,8">
@@ -3468,22 +3471,23 @@
                                                                 </Button>
                                                             </StackPanel>
 
-                                                            <StackPanel Grid.Row="1" Margin="0,0,10,8">
+                                                            <StackPanel Grid.Row="1" Grid.ColumnSpan="4" Margin="0,0,0,8">
                                                                 <TextBlock Text="Detalhes" Style="{StaticResource Caption}" />
                                                                 <TextBox Text="{Binding EditingActivity.EditDetails, UpdateSourceTrigger=PropertyChanged}"
                                                                          Height="64" TextWrapping="Wrap"
                                                                          VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
                                                                          PreviewKeyDown="MultilineEditField_PreviewKeyDown" />
                                                             </StackPanel>
-                                                            <StackPanel Grid.Row="1" Grid.Column="1" Grid.ColumnSpan="3" Margin="0,0,0,8">
+                                                            <!-- Dados adicionais abaixo de Detalhes: mínimo de 3 linhas, cresce com o conteúdo -->
+                                                            <StackPanel Grid.Row="2" Grid.ColumnSpan="4" Margin="0,0,0,8">
                                                                 <TextBlock Text="Dados adicionais" Style="{StaticResource Caption}" />
                                                                 <TextBox Text="{Binding EditingActivity.EditAdditionalData, UpdateSourceTrigger=PropertyChanged}"
-                                                                         Height="64" TextWrapping="Wrap"
+                                                                         MinLines="3" TextWrapping="Wrap"
                                                                          VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
                                                                          PreviewKeyDown="MultilineEditField_PreviewKeyDown" />
                                                             </StackPanel>
 
-                                                            <DockPanel Grid.Row="2" Grid.ColumnSpan="4">
+                                                            <DockPanel Grid.Row="3" Grid.ColumnSpan="4">
                                                                 <Button DockPanel.Dock="Right" VerticalAlignment="Center" Margin="8,0,0,0"
                                                                         Style="{StaticResource SecondaryButton}" Click="CopyEditActivity_Click">
                                                                     <StackPanel Orientation="Horizontal">

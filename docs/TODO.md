@@ -57,6 +57,7 @@ O que falta para o app ficar completo como ferramenta de viagem:
 
 ### Gastos
 
+- ✅ **Editor do roteiro:** "Dados adicionais" fica abaixo de "Detalhes" (os dois com a largura toda), com no mínimo 3 linhas (`MinLines`) e crescendo com o conteúdo.
 - ✅ **Correção: app fechava ao clicar no texto das notas de uma tarefa.** O alvo do clique é um Run/Hyperlink das notas com link (`LinkText`), que não é Visual; a subida pela árvore (`VisualTreeHelper.GetParent`) lançava exceção. Todas as subidas no `MainWindow.xaml.cs` passam por `ParentOf`, que sobe pela árvore lógica nesses casos.
 - ✅ **Campo de valor vazio vira zero** (gastos): preço, taxas e valor pago apagados gravam 0 e o campo mostra "0,00"; cotação vazia ou texto inválido volta ao valor anterior (`ExpenseEditorViewModel.SetAmountFromText`).
 - ✅ **Alerta de pago a mais**: o card mostra "Pago a mais X" em laranja (`#C2410C`), em vez de "Quitado", quando o valor pago passa do total (`ExpenseEditorViewModel.IsOverpaid`/`OverpaidAmount`, só gasto ativo e com valor), com dica explicando. Sem tolerância por enquanto: diferenças de centavos (arredondamento de câmbio) também aparecem. Opções levantadas e não feitas: aviso no editor com "Ajustar pago ao total" / "Usar cotação efetiva", contador no cabeçalho de Gastos, tolerância, e o mesmo alerta no Android e no PDF.

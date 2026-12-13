@@ -271,7 +271,10 @@ Cada atividade tem:
 - **Cor** (cor de fundo do bloco, hex);
 - **Slot de início** (`StartSlot`): posição horizontal no canvas do dia;
 - **Duração em slots** (`DurationSlots`): largura do bloco;
-- **Detalhes** (texto livre, opcional).
+- **Detalhes** (texto livre, opcional);
+- **Dados adicionais** (texto livre, opcional).
+
+No editor inline, Detalhes e Dados adicionais ocupam a largura toda, um abaixo do outro; Dados adicionais tem altura mínima de três linhas e cresce conforme o conteúdo.
 
 Atividades do tipo `Pernoite` são exibidas com bordas arredondadas (pílula) e padding vertical reduzido para indicar visualmente a hospedagem.
 
