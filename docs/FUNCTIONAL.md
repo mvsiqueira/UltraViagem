@@ -445,7 +445,7 @@ A tela de gastos permite:
 - quitar um gasto: clicar no status "A pagar" ou "Falta X" do card preenche o valor pago com o total na moeda base e salva; a barra de status mostra a confirmação com o link **Desfazer**, que volta o valor pago anterior (o link some quando outra mensagem aparece). No editor, o link **Quitar** ao lado de "Pago em" faz o mesmo no campo, gravado ao aceitar a edição. Gasto inativo, zerado ou já quitado não oferece a quitação;
 - editar ou criar gastos expandindo o próprio card, sem abrir janela modal; ao abrir a edição (gasto novo ou existente), o cursor já cai no campo da descrição, com o texto selecionado;
 - ao abrir um card para edição (ou criar um gasto), a lista rola o mínimo necessário para o card expandido ficar inteiro visível;
-- editar descrição, empresa, link, observações, preço unitário, taxas unitárias, pessoas, quantidade, moeda, cotação do item e valor pago;
+- editar descrição, empresa, link, observações, preço unitário, taxas unitárias, pessoas, quantidade, moeda, cotação do item e valor pago; apagar o preço, as taxas ou o valor pago (campo vazio ao sair do campo ou ao salvar) grava zero; a cotação vazia ou qualquer texto inválido volta ao valor anterior;
 - `Enter` aceita a edição gravando também o campo que está sendo digitado (inclusive os numéricos, que só são formatados ao sair do campo); `Esc` descarta, inclusive o que foi digitado no campo atual;
 - acompanhar o subtotal convertido para a moeda base da viagem;
 - consultar totais e distribuição por categoria na aba de resumo;

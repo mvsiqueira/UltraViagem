@@ -56,6 +56,7 @@ O que falta para o app ficar completo como ferramenta de viagem:
 
 ### Gastos
 
+- ✅ **Campo de valor vazio vira zero** (gastos): preço, taxas e valor pago apagados gravam 0 e o campo mostra "0,00"; cotação vazia ou texto inválido volta ao valor anterior (`ExpenseEditorViewModel.SetAmountFromText`).
 - ✅ **Alerta de pago a mais**: o card mostra "Pago a mais X" em laranja (`#C2410C`), em vez de "Quitado", quando o valor pago passa do total (`ExpenseEditorViewModel.IsOverpaid`/`OverpaidAmount`, só gasto ativo e com valor), com dica explicando. Sem tolerância por enquanto: diferenças de centavos (arredondamento de câmbio) também aparecem. Opções levantadas e não feitas: aviso no editor com "Ajustar pago ao total" / "Usar cotação efetiva", contador no cabeçalho de Gastos, tolerância, e o mesmo alerta no Android e no PDF.
 - ✅ **Quitar gasto**: clique no status "A pagar"/"Falta X" do card quita e salva, com **Desfazer** na barra de status (`AppViewModel.SetStatusWithUndo`, genérico para outras ações); link **Quitar** no editor ao lado de "Pago em". O valor pago vira o total na moeda base (`ExpenseEditorViewModel.Settle`). Em moeda estrangeira, se a cotação mudar depois, a diferença aparece como "Falta X" ou pago a mais (decisão: deixar assim).
 - ✅ **Duplicar gasto**: feito pelo arrasto com `Ctrl` (sem botão próprio, como nas outras telas). A cópia leva todos os dados, exceto o valor pago (zerado) (`AppViewModel.CopyExpense`).

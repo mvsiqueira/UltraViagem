@@ -3053,25 +3053,45 @@ public sealed class ExpenseEditorViewModel : NotifyObject
     public string PriceText
     {
         get => _price.ToString($"N{GetDecimalDigits(Currency)}", Culture);
-        set { if (TryParseDecimal(value, out var v)) Price = v; }
+        set => SetAmountFromText(value, v => Price = v, nameof(PriceText));
     }
 
     public string TaxesText
     {
         get => _taxes.ToString($"N{GetDecimalDigits(Currency)}", Culture);
-        set { if (TryParseDecimal(value, out var v)) Taxes = v; }
+        set => SetAmountFromText(value, v => Taxes = v, nameof(TaxesText));
     }
 
     public string ExchangeRateText
     {
         get => _exchangeRateToBase.ToString($"N{RateDecimalDigits}", Culture);
-        set { if (TryParseDecimal(value, out var v)) ExchangeRateToBase = v; }
+        set => SetAmountFromText(value, v => ExchangeRateToBase = v, nameof(ExchangeRateText), emptyIsZero: false);
     }
 
     public string PaidAmountText
     {
         get => _paidAmount.ToString($"N{GetDecimalDigits(BaseCurrency)}", Culture);
-        set { if (TryParseDecimal(value, out var v)) PaidAmount = v; }
+        set => SetAmountFromText(value, v => PaidAmount = v, nameof(PaidAmountText));
+    }
+
+    /// <summary>
+    /// Grava o texto de um campo numérico. Campo vazio vira zero (preço, taxas, valor pago); na cotação,
+    /// zero zeraria o gasto na moeda base, então campo vazio volta ao valor anterior. Texto inválido também
+    /// volta ao valor anterior. Ao fim, reavisa o texto para o campo mostrar o valor formatado (sem isso,
+    /// apagar um campo que já era zero deixaria o campo em branco).
+    /// </summary>
+    private void SetAmountFromText(string? text, Action<decimal> assign, string textProperty, bool emptyIsZero = true)
+    {
+        if (string.IsNullOrWhiteSpace(text))
+        {
+            if (emptyIsZero)
+                assign(0m);
+        }
+        else if (TryParseDecimal(text, out var v))
+        {
+            assign(v);
+        }
+        OnPropertyChanged(textProperty);
     }
 
     public static ExpenseEditorViewModel FromExpense(ExpenseItem expense)
