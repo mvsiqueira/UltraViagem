@@ -30,6 +30,7 @@ O que falta para o app ficar completo como ferramenta de viagem:
 ## Transversais
 
 - Avaliar sincronização multi-dispositivo (edição offline com sincronização posterior ficou fora do escopo do uso offline do Android, por decisão).
+- Ideia de versão futura (sem trabalho previsto): **UltraViagem 3**, web/PWA off-line com o roteiro como base dos gastos, dicas, arquivos e tarefas. Considerações em [ULTRAVIAGEM3.md](ULTRAVIAGEM3.md).
 
 ## Dívidas Técnicas
 
