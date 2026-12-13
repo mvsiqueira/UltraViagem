@@ -104,6 +104,7 @@ Representa uma versão do roteiro. Uma viagem pode ter múltiplas versões (ex.:
 | `id` | `string` | `""` | Identificador único. |
 | `title` | `string` | `""` | Nome/label do link. |
 | `url` | `string` | `""` | URL ou texto livre. |
+| `category` | `string\|null` | `null` | Categoria para agrupar as dicas (tela e PDF). Vazia = grupo "Outros". |
 
 ---
 
@@ -152,6 +153,7 @@ Representa uma versão do roteiro. Uma viagem pode ter múltiplas versões (ex.:
 |-------|------|---------|-----------|
 | `id` | `string` | `""` | Identificador único gerado como `arquivo-{timestamp}`. |
 | `file` | `string` | `""` | Nome do arquivo físico na pasta da viagem (apenas o nome, sem caminho). |
+| `category` | `string\|null` | `null` | Categoria para agrupar os arquivos na tela. Só no cadastro: o arquivo não vai para subpasta. Vazia = grupo "Outros". |
 
 ---
 

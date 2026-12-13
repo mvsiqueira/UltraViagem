@@ -86,12 +86,25 @@ public sealed class TaskItem
     public string? Notes { get; set; }
 
     /// <summary>Nome do grupo da tarefa: a categoria, ou "Outros" quando vazia (mesma regra dos gastos).</summary>
-    public static string CategoryName(string? category) =>
-        string.IsNullOrWhiteSpace(category) ? "Outros" : category.Trim();
+    public static string CategoryName(string? category) => Categories.Name(category);
 
     /// <summary>Agrupa as tarefas por categoria, na ordem em que cada categoria aparece na lista.</summary>
     public static IEnumerable<IGrouping<string, TaskItem>> GroupByCategory(IEnumerable<TaskItem> tasks) =>
-        tasks.GroupBy(task => CategoryName(task.Category), StringComparer.OrdinalIgnoreCase);
+        Categories.Group(tasks, task => task.Category);
+}
+
+/// <summary>Regra comum de agrupamento por categoria (tarefas, dicas e arquivos; os gastos usam a mesma ideia).</summary>
+public static class Categories
+{
+    public const string Default = "Outros";
+
+    /// <summary>Nome do grupo: a categoria sem espaços nas pontas, ou "Outros" quando vazia.</summary>
+    public static string Name(string? category) =>
+        string.IsNullOrWhiteSpace(category) ? Default : category.Trim();
+
+    /// <summary>Agrupa pela categoria (sem diferenciar maiúsculas), na ordem em que cada uma aparece na lista.</summary>
+    public static IEnumerable<IGrouping<string, T>> Group<T>(IEnumerable<T> items, Func<T, string?> category) =>
+        items.GroupBy(item => Name(category(item)), StringComparer.OrdinalIgnoreCase);
 }
 
 public sealed class LinkItem
@@ -99,6 +112,11 @@ public sealed class LinkItem
     public string Id { get; set; } = "";
     public string Title { get; set; } = "";
     public string Url { get; set; } = "";
+    public string? Category { get; set; }
+
+    /// <summary>Agrupa as dicas por categoria (vazia = "Outros"), na ordem em que cada categoria aparece.</summary>
+    public static IEnumerable<IGrouping<string, LinkItem>> GroupByCategory(IEnumerable<LinkItem> links) =>
+        Categories.Group(links, link => link.Category);
 }
 
 public sealed class ExpenseItem
@@ -137,4 +155,6 @@ public sealed class AttachmentItem
 {
     public string Id { get; set; } = "";
     public string File { get; set; } = "";
+    /// <summary>Categoria só no cadastro: o arquivo continua na pasta da viagem, sem subpastas.</summary>
+    public string? Category { get; set; }
 }

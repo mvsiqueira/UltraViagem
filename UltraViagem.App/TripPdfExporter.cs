@@ -62,8 +62,15 @@ public static class TripPdfExporter
                     ConfigurePortraitPage(page, trip, "Dicas");
                     page.Content().PaddingTop(10).Column(col =>
                     {
-                        foreach (var link in trip.Links)
-                            col.Item().PaddingBottom(8).Element(c => TipRow(c, link));
+                        // Com categorias, agrupa como na tela; sem nenhuma, lista simples.
+                        var grouped = trip.Links.Any(l => !string.IsNullOrWhiteSpace(l.Category));
+                        foreach (var group in LinkItem.GroupByCategory(trip.Links))
+                        {
+                            if (grouped)
+                                col.Item().PaddingTop(4).PaddingBottom(6).Element(c => GroupHeader(c, group.Key));
+                            foreach (var link in group)
+                                col.Item().PaddingBottom(8).Element(c => TipRow(c, link));
+                        }
                     });
                 });
             }
@@ -81,8 +88,7 @@ public static class TripPdfExporter
                         foreach (var group in TaskItem.GroupByCategory(trip.Tasks))
                         {
                             if (grouped)
-                                col.Item().PaddingTop(6).PaddingBottom(5)
-                                   .Text(group.Key).FontSize(11).SemiBold().FontColor(Accent);
+                                col.Item().PaddingTop(6).PaddingBottom(5).Element(c => GroupHeader(c, group.Key));
                             foreach (var task in group)
                                 col.Item().PaddingBottom(4).Element(c => TaskRow(c, task));
                         }
@@ -231,6 +237,10 @@ public static class TripPdfExporter
                  .AlignCenter().AlignMiddle()
                  .Text("!").FontSize(size * 0.72f).Bold().FontColor("#FFFFFF").LineHeight(1f);
     }
+
+    /// <summary>Subtítulo de categoria nas listas agrupadas (Dicas e Tarefas).</summary>
+    private static void GroupHeader(IContainer container, string name) =>
+        container.Text(name).FontSize(11).SemiBold().FontColor(Accent);
 
     private static void TaskRow(IContainer container, TaskItem task)
     {

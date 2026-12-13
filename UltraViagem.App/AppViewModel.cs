@@ -60,7 +60,67 @@ public sealed class AppViewModel : NotifyObject
     public ObservableCollection<TaskCategoryGroupViewModel> TaskGroups { get; } = [];
     public ObservableCollection<TaskEditorViewModel> Tasks { get; } = [];
     public ObservableCollection<LinkEditorViewModel> Tips { get; } = [];
+
+    /// <summary>
+    /// Dicas agrupadas por categoria para a lista da tela (o ListBox mantém seleção, F2 etc.). O agrupamento não é
+    /// "ao vivo": só é refeito em <see cref="RefreshTipGroups"/>, para o card não pular enquanto se digita a categoria.
+    /// Sem ordenação, os grupos seguem a ordem em que cada categoria aparece em <see cref="Tips"/>.
+    /// </summary>
+    public System.Windows.Data.ListCollectionView TipsView => _tipsView ??= CreateTipsView();
+    private System.Windows.Data.ListCollectionView? _tipsView;
+
+    private System.Windows.Data.ListCollectionView CreateTipsView()
+    {
+        var view = new System.Windows.Data.ListCollectionView(Tips);
+        view.GroupDescriptions.Add(new System.Windows.Data.PropertyGroupDescription(
+            nameof(LinkEditorViewModel.CategoryName), null, StringComparison.OrdinalIgnoreCase));
+        return view;
+    }
+
+    /// <summary>Refaz os grupos de dicas (depois de editar a categoria, mover ou copiar), mantendo a seleção.</summary>
+    public void RefreshTipGroups()
+    {
+        var selected = SelectedTip;
+        TipsView.Refresh();
+        SelectedTip = null;
+        SelectedTip = selected;
+    }
+
+    /// <summary>Nomes dos grupos de dicas na ordem da tela.</summary>
+    private List<string> TipGroupNames() =>
+        TipsView.Groups?.OfType<System.Windows.Data.CollectionViewGroup>().Select(g => g.Name?.ToString() ?? "").ToList() ?? [];
+
+    private static bool InTipGroup(LinkEditorViewModel tip, string name) =>
+        string.Equals(tip.CategoryName, name, StringComparison.OrdinalIgnoreCase);
     public ObservableCollection<AttachmentEditorViewModel> Attachments { get; } = [];
+
+    /// <summary>Arquivos agrupados por categoria para a lista da tela, com a mesma regra de <see cref="TipsView"/>.</summary>
+    public System.Windows.Data.ListCollectionView AttachmentsView => _attachmentsView ??= CreateAttachmentsView();
+    private System.Windows.Data.ListCollectionView? _attachmentsView;
+
+    private System.Windows.Data.ListCollectionView CreateAttachmentsView()
+    {
+        var view = new System.Windows.Data.ListCollectionView(Attachments);
+        view.GroupDescriptions.Add(new System.Windows.Data.PropertyGroupDescription(
+            nameof(AttachmentEditorViewModel.CategoryName), null, StringComparison.OrdinalIgnoreCase));
+        return view;
+    }
+
+    /// <summary>Refaz os grupos de arquivos (depois de editar a categoria, anexar ou mover), mantendo a seleção.</summary>
+    public void RefreshAttachmentGroups()
+    {
+        var selected = SelectedAttachment;
+        AttachmentsView.Refresh();
+        SelectedAttachment = null;
+        SelectedAttachment = selected;
+    }
+
+    private static bool InAttachmentGroup(AttachmentEditorViewModel attachment, string name) =>
+        string.Equals(attachment.CategoryName, name, StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Categoria a gravar ao soltar num grupo: o nome do grupo, ou vazia no grupo "Outros".</summary>
+    public static string CategoryForGroup(string groupName) =>
+        string.Equals(groupName, Categories.Default, StringComparison.OrdinalIgnoreCase) ? "" : groupName;
     public ObservableCollection<ExpenseEditorViewModel> Expenses { get; } = [];
     public ObservableCollection<ExpenseCategoryGroupViewModel> ExpenseGroups { get; } = [];
     public ObservableCollection<CurrencyRateViewModel> CurrencyRates { get; } = [];
@@ -459,7 +519,9 @@ public sealed class AppViewModel : NotifyObject
         }
         AllTasks.ReplaceWith(trip?.Tasks.Select(TaskEditorViewModel.FromTask) ?? []);
         Tips.ReplaceWith(trip?.Links.Select(LinkEditorViewModel.FromLink) ?? []);
+        TipsView.Refresh();
         Attachments.ReplaceWith(trip?.Attachments.Select(AttachmentEditorViewModel.FromAttachment) ?? []);
+        AttachmentsView.Refresh();
         Expenses.ReplaceWith(trip?.Expenses.Select(ExpenseEditorViewModel.FromExpense) ?? []);
         CurrencyRates.ReplaceWith(BuildCurrencyRates(trip));
         OnPropertyChanged(nameof(BaseCurrencyCode));
@@ -697,6 +759,7 @@ public sealed class AppViewModel : NotifyObject
         tip.PropertyChanged += Tip_PropertyChanged;
         Tips.Add(tip);
         OverviewTips.ReplaceWith(Tips.Take(4));
+        RefreshTipGroups();
         SelectedTip = tip;
         TipsChanged?.Invoke(this, EventArgs.Empty);
     }
@@ -716,33 +779,101 @@ public sealed class AppViewModel : NotifyObject
         TipsChanged?.Invoke(this, EventArgs.Empty);
     }
 
-    public void MoveTip(LinkEditorViewModel tip, int targetIndex)
+    /// <summary>Move a dica para a posição do alvo (dentro da mesma categoria).</summary>
+    public void MoveTip(LinkEditorViewModel tip, LinkEditorViewModel targetTip)
     {
         var oldIndex = Tips.IndexOf(tip);
-        if (oldIndex < 0) return;
-
-        var newIndex = Math.Clamp(targetIndex, 0, Math.Max(Tips.Count - 1, 0));
-        if (oldIndex == newIndex) return;
+        var newIndex = Tips.IndexOf(targetTip);
+        if (oldIndex < 0 || newIndex < 0 || oldIndex == newIndex) return;
 
         Tips.Move(oldIndex, newIndex);
-        OverviewTips.ReplaceWith(Tips.Take(4));
-        TipsChanged?.Invoke(this, EventArgs.Empty);
+        AfterTipsReordered(tip);
     }
 
     /// <summary>Arrasto com Ctrl: cria uma cópia da dica na posição do alvo (mesma regra do arrasto normal).</summary>
-    public LinkEditorViewModel CopyTip(LinkEditorViewModel source, int targetIndex)
+    public LinkEditorViewModel CopyTip(LinkEditorViewModel source, LinkEditorViewModel? target)
     {
         var copy = LinkEditorViewModel.FromLink(source.ToLinkItem());
         copy.Id = $"dica-{DateTime.Now:yyyyMMddHHmmssfff}";
         copy.PropertyChanged += Tip_PropertyChanged;
 
-        var target = targetIndex >= 0 && targetIndex < Tips.Count ? Tips[targetIndex] : null;
         Tips.Insert(CopyInsertIndex(Tips, source, target), copy);
-
-        OverviewTips.ReplaceWith(Tips.Take(4));
-        SelectedTip = copy;
-        TipsChanged?.Invoke(this, EventArgs.Empty);
+        AfterTipsReordered(copy);
         return copy;
+    }
+
+    /// <summary>
+    /// Move todas as dicas de uma categoria para antes (arrastando para cima) ou depois (para baixo) do grupo alvo,
+    /// como em tarefas e gastos.
+    /// </summary>
+    public void MoveTipGroup(string groupName, string targetGroupName)
+    {
+        var names = TipGroupNames();
+        var from = names.FindIndex(n => string.Equals(n, groupName, StringComparison.OrdinalIgnoreCase));
+        var to = names.FindIndex(n => string.Equals(n, targetGroupName, StringComparison.OrdinalIgnoreCase));
+        if (from < 0 || to < 0 || from == to) return;
+
+        var moving = Tips.Where(tip => InTipGroup(tip, groupName)).ToList();
+        var targetItems = Tips.Where(tip => InTipGroup(tip, targetGroupName)).ToList();
+        if (moving.Count == 0 || targetItems.Count == 0) return;
+
+        var isDraggingDown = from < to;
+        var anchor = isDraggingDown ? targetItems[^1] : targetItems[0];
+
+        foreach (var tip in moving)
+            Tips.Remove(tip);
+
+        var insertAt = Tips.IndexOf(anchor) + (isDraggingDown ? 1 : 0);
+        for (var i = moving.Count - 1; i >= 0; i--)
+            Tips.Insert(insertAt, moving[i]);
+
+        AfterTipsReordered(SelectedTip);
+    }
+
+    /// <summary>
+    /// Arrasto de uma dica para outra categoria: a dica (ou uma cópia, com Ctrl) passa a ter a categoria do grupo de
+    /// destino, na mesma regra de posição das tarefas (<see cref="MoveTaskToGroup"/>). "Outros" deixa a categoria vazia.
+    /// </summary>
+    public LinkEditorViewModel? MoveTipToGroup(LinkEditorViewModel tip, string targetGroupName,
+        LinkEditorViewModel? targetTip, bool copy)
+    {
+        var anchor = targetTip ?? Tips.LastOrDefault(item => InTipGroup(item, targetGroupName));
+        if (anchor is null || ReferenceEquals(anchor, tip)) return null;
+
+        var after = targetTip is null || Tips.IndexOf(tip) < Tips.IndexOf(anchor);
+        var category = string.Equals(targetGroupName, Categories.Default, StringComparison.OrdinalIgnoreCase)
+            ? ""
+            : targetGroupName;
+
+        LinkEditorViewModel item;
+        if (copy)
+        {
+            item = LinkEditorViewModel.FromLink(tip.ToLinkItem());
+            item.Id = $"dica-{DateTime.Now:yyyyMMddHHmmssfff}";
+            item.PropertyChanged += Tip_PropertyChanged;
+        }
+        else
+        {
+            item = tip;
+            Tips.Remove(tip);
+        }
+
+        _isLoadingTips = true;
+        item.Category = category;
+        _isLoadingTips = false;
+
+        Tips.Insert(Tips.IndexOf(anchor) + (after ? 1 : 0), item);
+        AfterTipsReordered(item);
+        return item;
+    }
+
+    private void AfterTipsReordered(LinkEditorViewModel? select)
+    {
+        OverviewTips.ReplaceWith(Tips.Take(4));
+        TipsView.Refresh();
+        SelectedTip = null;
+        SelectedTip = select;
+        TipsChanged?.Invoke(this, EventArgs.Empty);
     }
 
     public void ApplyTipsToTrip()
@@ -759,18 +890,25 @@ public sealed class AppViewModel : NotifyObject
         OverviewTips.ReplaceWith(Tips.Take(4));
     }
 
-    public void AddAttachment(string fileName)
+    /// <summary>Registra um arquivo já copiado para a pasta da viagem, opcionalmente já numa categoria.</summary>
+    public void AddAttachment(string fileName, string? category = null)
     {
         var attachment = new AttachmentEditorViewModel
         {
             Id = $"arquivo-{DateTime.Now:yyyyMMddHHmmssfff}",
             File = fileName,
-            OriginalFile = fileName
+            OriginalFile = fileName,
+            Category = category ?? ""
         };
 
         attachment.PropertyChanged += Attachment_PropertyChanged;
-        Attachments.Add(attachment);
+        // Com categoria, entra no fim do grupo dela (sem grupo ainda, no fim da lista).
+        var last = string.IsNullOrWhiteSpace(category)
+            ? null
+            : Attachments.LastOrDefault(item => InAttachmentGroup(item, attachment.CategoryName));
+        Attachments.Insert(last is null ? Attachments.Count : Attachments.IndexOf(last) + 1, attachment);
         OverviewFiles.ReplaceWith(Attachments.Take(4));
+        RefreshAttachmentGroups();
         SelectedAttachment = attachment;
         RefreshSummary();
         AttachmentsChanged?.Invoke(this, EventArgs.Empty);
@@ -806,24 +944,71 @@ public sealed class AppViewModel : NotifyObject
         RefreshSummary();
     }
 
-    public void MoveAttachment(AttachmentEditorViewModel attachment, int targetIndex)
+    /// <summary>Move o arquivo para a posição do alvo (dentro da mesma categoria).</summary>
+    public void MoveAttachment(AttachmentEditorViewModel attachment, AttachmentEditorViewModel target)
     {
         var oldIndex = Attachments.IndexOf(attachment);
-        if (oldIndex < 0)
-        {
-            return;
-        }
-
-        var newIndex = Math.Clamp(targetIndex, 0, Math.Max(Attachments.Count - 1, 0));
-        if (oldIndex == newIndex)
-        {
-            return;
-        }
+        var newIndex = Attachments.IndexOf(target);
+        if (oldIndex < 0 || newIndex < 0 || oldIndex == newIndex) return;
 
         Attachments.Move(oldIndex, newIndex);
+        AfterAttachmentsReordered(attachment);
+    }
+
+    /// <summary>Move todas as linhas de uma categoria para antes (para cima) ou depois (para baixo) do grupo alvo.</summary>
+    public void MoveAttachmentGroup(string groupName, string targetGroupName)
+    {
+        var names = AttachmentsView.Groups?.OfType<System.Windows.Data.CollectionViewGroup>()
+            .Select(g => g.Name?.ToString() ?? "").ToList() ?? [];
+        var from = names.FindIndex(n => string.Equals(n, groupName, StringComparison.OrdinalIgnoreCase));
+        var to = names.FindIndex(n => string.Equals(n, targetGroupName, StringComparison.OrdinalIgnoreCase));
+        if (from < 0 || to < 0 || from == to) return;
+
+        var moving = Attachments.Where(a => InAttachmentGroup(a, groupName)).ToList();
+        var targetItems = Attachments.Where(a => InAttachmentGroup(a, targetGroupName)).ToList();
+        if (moving.Count == 0 || targetItems.Count == 0) return;
+
+        var isDraggingDown = from < to;
+        var anchor = isDraggingDown ? targetItems[^1] : targetItems[0];
+
+        foreach (var attachment in moving)
+            Attachments.Remove(attachment);
+
+        var insertAt = Attachments.IndexOf(anchor) + (isDraggingDown ? 1 : 0);
+        for (var i = moving.Count - 1; i >= 0; i--)
+            Attachments.Insert(insertAt, moving[i]);
+
+        AfterAttachmentsReordered(SelectedAttachment);
+    }
+
+    /// <summary>
+    /// Arrasto de um arquivo para outra categoria: muda a categoria do cadastro (o arquivo não sai da pasta) e o
+    /// posiciona no lugar do alvo, ou no fim do grupo se solto no cabeçalho/espaço. Não há cópia com Ctrl: o
+    /// arquivo é um só.
+    /// </summary>
+    public bool MoveAttachmentToGroup(AttachmentEditorViewModel attachment, string targetGroupName, AttachmentEditorViewModel? target)
+    {
+        var anchor = target ?? Attachments.LastOrDefault(a => InAttachmentGroup(a, targetGroupName));
+        if (anchor is null || ReferenceEquals(anchor, attachment)) return false;
+
+        var after = target is null || Attachments.IndexOf(attachment) < Attachments.IndexOf(anchor);
+        Attachments.Remove(attachment);
+
+        _isLoadingAttachments = true;
+        attachment.Category = CategoryForGroup(targetGroupName);
+        _isLoadingAttachments = false;
+
+        Attachments.Insert(Attachments.IndexOf(anchor) + (after ? 1 : 0), attachment);
+        AfterAttachmentsReordered(attachment);
+        return true;
+    }
+
+    private void AfterAttachmentsReordered(AttachmentEditorViewModel? select)
+    {
         OverviewFiles.ReplaceWith(Attachments.Take(4));
-        SelectedAttachment = attachment;
-        AttachmentsChanged?.Invoke(this, EventArgs.Empty);
+        AttachmentsView.Refresh();
+        SelectedAttachment = null;
+        SelectedAttachment = select;
     }
 
     public void ApplyAttachmentsToTrip()
@@ -1586,7 +1771,7 @@ public sealed class AppViewModel : NotifyObject
 
     private void Tip_PropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (_isLoadingTips)
+        if (_isLoadingTips || e.PropertyName is nameof(LinkEditorViewModel.CategoryName))
         {
             return;
         }
@@ -1604,7 +1789,8 @@ public sealed class AppViewModel : NotifyObject
 
         // File e IsEditing são gerenciados pelo fluxo de rename explícito;
         // ignorar aqui evita auto-save disparado a cada tecla durante edição inline.
-        if (e.PropertyName is nameof(AttachmentEditorViewModel.File) or nameof(AttachmentEditorViewModel.IsEditing))
+        if (e.PropertyName is nameof(AttachmentEditorViewModel.File) or nameof(AttachmentEditorViewModel.IsEditing)
+            or nameof(AttachmentEditorViewModel.Category) or nameof(AttachmentEditorViewModel.CategoryName))
         {
             return;
         }
@@ -1961,11 +2147,14 @@ public sealed class LinkEditorViewModel : NotifyObject
     private string _id = "";
     private string _title = "";
     private string _url = "";
+    private string _category = "";
     private bool _isEditing;
 
     public string Id { get => _id; set => SetField(ref _id, value); }
     public string Title { get => _title; set => SetField(ref _title, value); }
     public string Url { get => _url; set => SetField(ref _url, value); }
+    public string Category { get => _category; set => SetField(ref _category, value); }
+    public string CategoryName => Categories.Name(Category);
     public bool IsEditing { get => _isEditing; set => SetField(ref _isEditing, value); }
     public bool HasValidUrl => IsHttpUrl(Url);
 
@@ -1975,7 +2164,8 @@ public sealed class LinkEditorViewModel : NotifyObject
         {
             Id = link.Id,
             Title = link.Title,
-            Url = link.Url
+            Url = link.Url,
+            Category = link.Category ?? ""
         };
     }
 
@@ -1985,7 +2175,8 @@ public sealed class LinkEditorViewModel : NotifyObject
         {
             Id = string.IsNullOrWhiteSpace(Id) ? $"dica-{Guid.NewGuid():N}" : Id.Trim(),
             Title = Title.Trim(),
-            Url = Url.Trim()
+            Url = Url.Trim(),
+            Category = string.IsNullOrWhiteSpace(Category) ? null : Category.Trim()
         };
     }
 
@@ -1995,6 +2186,10 @@ public sealed class LinkEditorViewModel : NotifyObject
         if (propertyName is nameof(Url))
         {
             base.OnPropertyChanged(nameof(HasValidUrl));
+        }
+        if (propertyName is nameof(Category))
+        {
+            base.OnPropertyChanged(nameof(CategoryName));
         }
     }
 
@@ -2010,11 +2205,18 @@ public sealed class AttachmentEditorViewModel : NotifyObject
     private string _id = "";
     private string _file = "";
     private string _originalFile = "";
+    private string _category = "";
     private bool _isEditing;
 
     public string Id { get => _id; set => SetField(ref _id, value); }
     public string File { get => _file; set => SetField(ref _file, value); }
     public string OriginalFile { get => _originalFile; set => SetField(ref _originalFile, value); }
+    public string Category
+    {
+        get => _category;
+        set { if (SetField(ref _category, value)) OnPropertyChanged(nameof(CategoryName)); }
+    }
+    public string CategoryName => Categories.Name(Category);
     public bool IsEditing { get => _isEditing; set => SetField(ref _isEditing, value); }
 
     public static AttachmentEditorViewModel FromAttachment(AttachmentItem attachment)
@@ -2024,7 +2226,8 @@ public sealed class AttachmentEditorViewModel : NotifyObject
         {
             Id = attachment.Id,
             File = file,
-            OriginalFile = file
+            OriginalFile = file,
+            Category = attachment.Category ?? ""
         };
     }
 
@@ -2034,7 +2237,8 @@ public sealed class AttachmentEditorViewModel : NotifyObject
         return new AttachmentItem
         {
             Id = string.IsNullOrWhiteSpace(Id) ? $"arquivo-{Guid.NewGuid():N}" : Id.Trim(),
-            File = file
+            File = file,
+            Category = string.IsNullOrWhiteSpace(Category) ? null : Category.Trim()
         };
     }
 }
@@ -2817,12 +3021,26 @@ public sealed class ExpenseEditorViewModel : NotifyObject
     // Gasto com valor zero não tem status de pagamento (nem "Quitado" nem "A pagar").
     public string PaymentStatusLabel => Subtotal == 0
         ? ""
-        : PendingAmount <= 0
-            ? "Quitado"
-            : PaidAmount > 0
-                ? $"Falta {FormatBaseCurrencyAmount(PendingAmount)}"
-                : "A pagar";
-    public bool IsPaymentSettled => PendingAmount <= 0;
+        : IsOverpaid
+            ? $"Pago a mais {FormatBaseCurrencyAmount(OverpaidAmount)}"
+            : PendingAmount <= 0
+                ? "Quitado"
+                : PaidAmount > 0
+                    ? $"Falta {FormatBaseCurrencyAmount(PendingAmount)}"
+                    : "A pagar";
+    public bool IsPaymentSettled => PendingAmount <= 0 && !IsOverpaid;
+
+    /// <summary>Quanto o valor pago passa do total (gasto ativo, com valor). Zero quando não passa.</summary>
+    public decimal OverpaidAmount => IsActive && Subtotal > 0
+        ? Math.Max(decimal.Round(PaidAmount - SubtotalBase, 2, MidpointRounding.AwayFromZero), 0)
+        : 0m;
+
+    /// <summary>Valor pago maior que o total: o card mostra "Pago a mais" em laranja, em vez de "Quitado".</summary>
+    public bool IsOverpaid => OverpaidAmount > 0;
+
+    public string OverpaidToolTip => IsOverpaid
+        ? $"O valor pago ({FormatBaseCurrencyAmount(PaidAmount)}) é maior que o total ({FormatBaseCurrencyAmount(SubtotalBase)}). Confira o valor pago, o preço ou a cotação."
+        : "";
 
     /// <summary>Gasto ativo, com valor e com algo a pagar: pode ser quitado.</summary>
     public bool CanSettle => IsActive && Subtotal > 0 && PendingAmount > 0;
@@ -2918,6 +3136,9 @@ public sealed class ExpenseEditorViewModel : NotifyObject
             base.OnPropertyChanged(nameof(PaymentStatusLabel));
             base.OnPropertyChanged(nameof(IsPaymentSettled));
             base.OnPropertyChanged(nameof(CanSettle));
+            base.OnPropertyChanged(nameof(OverpaidAmount));
+            base.OnPropertyChanged(nameof(IsOverpaid));
+            base.OnPropertyChanged(nameof(OverpaidToolTip));
         }
 
         if (propertyName is nameof(Price))

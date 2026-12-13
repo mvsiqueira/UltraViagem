@@ -152,10 +152,11 @@ Na visão geral:
 
 Na tela de dicas:
 
-- lista compacta de cards com nome e texto/link;
+- lista compacta de cards com nome e texto/link, agrupada por categoria como tarefas e gastos: cabeçalho com o nome da categoria e a contagem ("3 dicas"); sem categoria = **Outros**; os grupos seguem a ordem em que cada categoria aparece;
 - botão `+ Nova Dica`;
 - links válidos aparecem clicáveis;
-- o lápis coloca o card em edição inline;
+- o lápis coloca o card em edição inline, com os campos nome, categoria (com o texto "Categoria" em cinza quando vazio) e texto/link;
+- ao aplicar a edição, se a categoria mudou, a dica passa para o grupo correspondente (o reagrupamento espera o fim da edição);
 - `F2` edita o card selecionado;
 - `Enter` aplica a edição;
 - `Esc` descarta a edição;
@@ -163,8 +164,9 @@ Na tela de dicas:
 - duplo clique no espaço do nome ou texto/link entra em edição;
 - ao entrar em edição (dica nova ou existente), o cursor já cai no campo do nome, com o texto selecionado;
 - cada card tem ação para excluir;
-- é possível reordenar as dicas com drag-and-drop dentro da lista;
-- arrastar com `Ctrl` pressionado copia a dica (cursor com "+"): a cópia entra onde for solta;
+- arrastar um card reordena dentro da categoria; arrastar o cabeçalho move a categoria inteira;
+- soltar um card em outra categoria muda a categoria da dica (no lugar do card alvo, ou no fim do grupo se solto no cabeçalho ou no espaço dele; soltar em **Outros** deixa a categoria vazia);
+- arrastar com `Ctrl` pressionado copia a dica (cursor com "+"): a cópia entra onde for solta, na categoria do destino;
 - botão `Salvar Dicas`;
 - autosave em alterações.
 
@@ -189,20 +191,20 @@ Ao abrir uma viagem, o app verifica automaticamente dois cenários e exibe um di
 Na tela de arquivos:
 
 - é possível anexar arquivos por botão;
-- é possível anexar arquivos por drag-and-drop em qualquer área da seção;
+- é possível anexar arquivos por drag-and-drop em qualquer área da seção; soltos sobre um grupo da lista (cabeçalho, card ou espaço do grupo), já entram na categoria dele (em **Outros**, sem categoria), no fim do grupo;
 - os arquivos anexados são copiados para a pasta da viagem;
 - a lista visual mostra cada arquivo como um card compacto com ícone do tipo de arquivo configurado no Windows, nome, tipo e tamanho;
+- a lista é agrupada por categoria, como Dicas: cabeçalho com o nome da categoria e a contagem ("3 arquivos"); sem categoria = **Outros**; a categoria fica só no `trip.json` (o arquivo continua na pasta da viagem, sem subpastas);
 - clicar no card seleciona o arquivo;
 - o topo da tela mantém apenas a ação global `+ Anexar arquivos`;
 - duplo clique no card abre o arquivo no aplicativo padrão do Windows;
 - cada card tem ações por ícone para renomear e excluir;
 - os ícones de ação têm tooltip;
-- o botão de renomear permite mudar o nome do arquivo inline;
-- a tecla `F2` renomeia inline o arquivo selecionado;
+- o botão de renomear (ou a tecla `F2`) abre a edição inline com o nome do arquivo e a categoria (com o texto "Categoria" em cinza quando vazia); ao aplicar, se a categoria mudou, o arquivo passa para o grupo dela;
 - `Enter` aplica a edição;
 - `Esc` descarta a edição;
 - sair do foco aplica a edição;
-- é possível reordenar os arquivos com drag-and-drop dentro da lista;
+- arrastar um card reordena dentro da categoria; arrastar o cabeçalho move a categoria inteira; soltar um card em outra categoria muda a categoria do arquivo (no lugar do card alvo, ou no fim do grupo); não há cópia com `Ctrl`, porque o arquivo é um só;
 - ao salvar, o arquivo físico também é renomeado na pasta da viagem;
 - é possível excluir o arquivo selecionado;
 - ao excluir, o arquivo é removido da lista e apagado fisicamente da pasta da viagem;
@@ -404,7 +406,7 @@ Linha de totais no rodapé (Total base e Total pago). Itens inativos aparecem em
 
 ### Dicas
 
-Lista todas as dicas com título e URL/texto. O endereço sai como link; texto simples aparece em cinza.
+Lista todas as dicas com título e URL/texto. O endereço sai como link; texto simples aparece em cinza. Se alguma dica tem categoria, a lista sai agrupada, com o nome de cada categoria (teal) como subtítulo, como em Tarefas; se nenhuma tem, sai a lista simples.
 
 ### Tarefas
 
@@ -439,7 +441,7 @@ A tela de gastos permite:
 - reordenar categorias inteiras com drag-and-drop pelo cabeçalho do grupo;
 - selecionar um card alterando o fundo do próprio card;
 - ativar/desativar um gasto por um controle visual de status no card;
-- ver no card o status de pagamento: "Quitado" (verde), "A pagar" ou "Falta X" (vermelho); gastos com valor zero não mostram status;
+- ver no card o status de pagamento: "Quitado" (verde), "A pagar" ou "Falta X" (vermelho), ou "Pago a mais X" (laranja) quando o valor pago passa do total (gasto ativo; diferença arredondada a centavos); a dica do "Pago a mais" mostra o pago e o total e sugere conferir o valor pago, o preço ou a cotação; gastos com valor zero não mostram status;
 - quitar um gasto: clicar no status "A pagar" ou "Falta X" do card preenche o valor pago com o total na moeda base e salva; a barra de status mostra a confirmação com o link **Desfazer**, que volta o valor pago anterior (o link some quando outra mensagem aparece). No editor, o link **Quitar** ao lado de "Pago em" faz o mesmo no campo, gravado ao aceitar a edição. Gasto inativo, zerado ou já quitado não oferece a quitação;
 - editar ou criar gastos expandindo o próprio card, sem abrir janela modal; ao abrir a edição (gasto novo ou existente), o cursor já cai no campo da descrição, com o texto selecionado;
 - ao abrir um card para edição (ou criar um gasto), a lista rola o mínimo necessário para o card expandido ficar inteiro visível;

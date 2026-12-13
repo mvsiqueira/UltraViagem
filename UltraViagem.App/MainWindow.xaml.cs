@@ -23,18 +23,22 @@ public partial class MainWindow : Window
     private readonly HttpClient _httpClient = new();
     private readonly DispatcherTimer _expensesSaveTimer = new() { Interval = TimeSpan.FromMilliseconds(450) };
     private TripRepository? _repository;
-    private readonly Dictionary<LinkEditorViewModel, (string Title, string Url)> _tipEditSnapshots = [];
-    private readonly Dictionary<AttachmentEditorViewModel, string> _attachmentEditSnapshots = [];
+    private readonly Dictionary<LinkEditorViewModel, (string Title, string Url, string Category)> _tipEditSnapshots = [];
+    private readonly Dictionary<AttachmentEditorViewModel, (string File, string Category)> _attachmentEditSnapshots = [];
     private readonly Dictionary<ExpenseEditorViewModel, ExpenseItem> _expenseEditSnapshots = [];
     private readonly HashSet<ExpenseEditorViewModel> _newExpenseEdits = [];
     private readonly Dictionary<TaskEditorViewModel, TaskItem> _taskEditSnapshots = [];
     private readonly HashSet<TaskEditorViewModel> _newTaskEdits = [];
     private LocalSettings _settings = new();
     private System.Windows.Point _attachmentDragStartPoint;
+    private DependencyObject? _attachmentDragSource;
+    private bool _pendingAttachmentDragIsGroup;
     private System.Windows.Point _taskDragStartPoint;
     private DependencyObject? _taskDragSource;
     private bool _pendingTaskDragIsGroup;
     private System.Windows.Point _tipDragStartPoint;
+    private DependencyObject? _tipDragSource;
+    private bool _pendingTipDragIsGroup;
     private System.Windows.Point _expenseDragStartPoint;
     private DependencyObject? _expenseDragSource;
     private bool _pendingExpenseDragIsGroup;
@@ -1396,9 +1400,15 @@ public partial class MainWindow : Window
         return null;
     }
 
+    // Formato do arrasto de um grupo de dicas (o grupo do ListBox é um CollectionViewGroup interno do WPF;
+    // o arrasto leva só o nome da categoria).
+    private const string TipGroupDragFormat = "UltraViagem.TipGroup";
+
     private void TipsList_PreviewMouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         _tipDragStartPoint = e.GetPosition(null);
+        _tipDragSource = e.OriginalSource as DependencyObject;
+        _pendingTipDragIsGroup = FindAncestorWithTag(_tipDragSource, "GroupHeader") is not null;
 
         // Com Ctrl, o ListBox desmarcaria o item já selecionado (e o arrasto-cópia não começaria).
         // Seleciona o item clicado e impede o comportamento padrão.
@@ -1413,7 +1423,7 @@ public partial class MainWindow : Window
 
     private void TipsList_PreviewMouseMove(object sender, System.Windows.Input.MouseEventArgs e)
     {
-        if (e.LeftButton != MouseButtonState.Pressed || _viewModel.SelectedTip is null || _viewModel.SelectedTip.IsEditing)
+        if (e.LeftButton != MouseButtonState.Pressed)
         {
             return;
         }
@@ -1425,45 +1435,103 @@ public partial class MainWindow : Window
             return;
         }
 
-        System.Windows.DragDrop.DoDragDrop(TipsList, _viewModel.SelectedTip, System.Windows.DragDropEffects.Move | System.Windows.DragDropEffects.Copy);
+        if (_pendingTipDragIsGroup)
+        {
+            if (FindGroupName(_tipDragSource) is { } groupName)
+            {
+                System.Windows.DragDrop.DoDragDrop(TipsList, new System.Windows.DataObject(TipGroupDragFormat, groupName), System.Windows.DragDropEffects.Move);
+            }
+        }
+        else if (_viewModel.SelectedTip is { IsEditing: false } tip)
+        {
+            System.Windows.DragDrop.DoDragDrop(TipsList, tip, System.Windows.DragDropEffects.Move | System.Windows.DragDropEffects.Copy);
+        }
     }
 
+    // Como em tarefas e gastos: o cabeçalho arrasta a categoria inteira; um cartão se move dentro da categoria ou,
+    // solto em outro grupo, passa para aquela categoria.
     private void TipsList_DragOver(object sender, System.Windows.DragEventArgs e)
     {
-        e.Effects = e.Data.GetDataPresent(typeof(LinkEditorViewModel))
-            ? MoveOrCopyEffect(e)
-            : System.Windows.DragDropEffects.None;
+        var overGroup = FindGroupName(e.OriginalSource as DependencyObject) is not null;
+        if (e.Data.GetDataPresent(TipGroupDragFormat))
+        {
+            e.Effects = overGroup ? System.Windows.DragDropEffects.Move : System.Windows.DragDropEffects.None;
+        }
+        else if (e.Data.GetDataPresent(typeof(LinkEditorViewModel)))
+        {
+            e.Effects = overGroup ? MoveOrCopyEffect(e) : System.Windows.DragDropEffects.None;
+        }
+        else
+        {
+            e.Effects = System.Windows.DragDropEffects.None;
+        }
+
         e.Handled = true;
     }
 
     private void TipsList_Drop(object sender, System.Windows.DragEventArgs e)
     {
-        if (!e.Data.GetDataPresent(typeof(LinkEditorViewModel)))
+        var dropGroup = FindGroupName(e.OriginalSource as DependencyObject);
+
+        if (e.Data.GetData(TipGroupDragFormat) is string groupName)
+        {
+            if (dropGroup is not null)
+            {
+                _viewModel.MoveTipGroup(groupName, dropGroup);
+            }
+
+            e.Handled = true;
+            return;
+        }
+
+        if (e.Data.GetData(typeof(LinkEditorViewModel)) is not LinkEditorViewModel tip || dropGroup is null)
         {
             return;
         }
 
-        var tip = e.Data.GetData(typeof(LinkEditorViewModel)) as LinkEditorViewModel;
-        if (tip is null)
+        var targetTip = FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject)?.DataContext as LinkEditorViewModel;
+        var copy = IsCopyDrag(e);
+        if (string.Equals(tip.CategoryName, dropGroup, StringComparison.OrdinalIgnoreCase))
         {
-            return;
+            // Solto no espaço do grupo, fora de um cartão: vai para o fim da categoria.
+            targetTip ??= _viewModel.Tips.LastOrDefault(t => string.Equals(t.CategoryName, dropGroup, StringComparison.OrdinalIgnoreCase));
+            if (targetTip is not null)
+            {
+                if (copy) _viewModel.CopyTip(tip, targetTip);
+                else      _viewModel.MoveTip(tip, targetTip);
+            }
+        }
+        else if (_viewModel.MoveTipToGroup(tip, dropGroup, targetTip, copy) is not null)
+        {
+            _viewModel.StatusMessage = copy
+                ? $"Dica copiada para \"{dropGroup}\"."
+                : $"Dica movida para \"{dropGroup}\".";
         }
 
-        var targetIndex = GetTipDropIndex(e.OriginalSource);
-        if (IsCopyDrag(e)) _viewModel.CopyTip(tip, targetIndex);
-        else               _viewModel.MoveTip(tip, targetIndex);
         e.Handled = true;
     }
 
-    private int GetTipDropIndex(object originalSource)
+
+    /// <summary>ListBoxItem da dica (a lista é agrupada, então procura dentro dos grupos).</summary>
+    private ListBoxItem? FindTipItem(LinkEditorViewModel tip) => FindTipItem(TipsList, tip);
+
+    private static ListBoxItem? FindTipItem(DependencyObject parent, LinkEditorViewModel tip)
     {
-        var item = FindAncestor<ListBoxItem>(originalSource as DependencyObject);
-        if (item?.DataContext is LinkEditorViewModel target)
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
         {
-            return _viewModel.Tips.IndexOf(target);
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is ListBoxItem { DataContext: LinkEditorViewModel vm } item && ReferenceEquals(vm, tip))
+            {
+                return item;
+            }
+
+            if (FindTipItem(child, tip) is { } nested)
+            {
+                return nested;
+            }
         }
 
-        return Math.Max(_viewModel.Tips.Count - 1, 0);
+        return null;
     }
 
     private void ShowTips_Click(object sender, RoutedEventArgs e)       => ShowTips();
@@ -1675,14 +1743,14 @@ public partial class MainWindow : Window
         _viewModel.SelectedAttachment = attachment;
         if (!attachment.IsEditing)
         {
-            _attachmentEditSnapshots[attachment] = attachment.File;
+            _attachmentEditSnapshots[attachment] = (attachment.File, attachment.Category);
         }
 
         attachment.IsEditing = true;
 
         Dispatcher.BeginInvoke(() =>
         {
-            if (AttachmentsList.ItemContainerGenerator.ContainerFromItem(attachment) is ListBoxItem item &&
+            if (FindAttachmentItem(AttachmentsList, attachment) is { } item &&
                 FindVisualChild<System.Windows.Controls.TextBox>(item) is { } input)
             {
                 input.Focus();
@@ -1700,18 +1768,28 @@ public partial class MainWindow : Window
         }
 
         attachment.IsEditing = false;
-        _attachmentEditSnapshots.Remove(attachment);
-        SaveAttachmentsInternal($"Arquivo renomeado para {attachment.File}.");
+        _attachmentEditSnapshots.Remove(attachment, out var snapshot);
+        _viewModel.RefreshAttachmentGroups(); // a categoria pode ter mudado: o arquivo vai para o grupo dela
+
+        var renamed = !string.Equals(snapshot.File, attachment.File, StringComparison.Ordinal);
+        var recategorized = !string.Equals(snapshot.Category?.Trim(), attachment.Category.Trim(), StringComparison.Ordinal);
+        SaveAttachmentsInternal(renamed
+            ? $"Arquivo renomeado para {attachment.File}."
+            : recategorized
+                ? $"\"{attachment.File}\" agora em \"{attachment.CategoryName}\"."
+                : "Arquivo salvo.");
     }
 
     private void CancelAttachmentEdit(AttachmentEditorViewModel attachment)
     {
-        if (_attachmentEditSnapshots.Remove(attachment, out var originalFile))
+        if (_attachmentEditSnapshots.Remove(attachment, out var snapshot))
         {
-            attachment.File = originalFile;
+            attachment.File = snapshot.File;
+            attachment.Category = snapshot.Category;
         }
 
         attachment.IsEditing = false;
+        _viewModel.RefreshAttachmentGroups();
         _viewModel.StatusMessage = "Edição cancelada.";
     }
 
@@ -1809,14 +1887,19 @@ public partial class MainWindow : Window
         return false;
     }
 
+    // Formato do arrasto de um grupo de arquivos (leva só o nome da categoria).
+    private const string AttachmentGroupDragFormat = "UltraViagem.AttachmentGroup";
+
     private void AttachmentsList_PreviewMouseLeftButtonDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
     {
         _attachmentDragStartPoint = e.GetPosition(null);
+        _attachmentDragSource = e.OriginalSource as DependencyObject;
+        _pendingAttachmentDragIsGroup = FindAncestorWithTag(_attachmentDragSource, "GroupHeader") is not null;
     }
 
     private void AttachmentsList_PreviewMouseMove(object sender, System.Windows.Input.MouseEventArgs e)
     {
-        if (e.LeftButton != MouseButtonState.Pressed || _viewModel.SelectedAttachment is null)
+        if (e.LeftButton != MouseButtonState.Pressed)
         {
             return;
         }
@@ -1828,7 +1911,17 @@ public partial class MainWindow : Window
             return;
         }
 
-        System.Windows.DragDrop.DoDragDrop(AttachmentsList, _viewModel.SelectedAttachment, System.Windows.DragDropEffects.Move);
+        if (_pendingAttachmentDragIsGroup)
+        {
+            if (FindGroupName(_attachmentDragSource) is { } groupName)
+            {
+                System.Windows.DragDrop.DoDragDrop(AttachmentsList, new System.Windows.DataObject(AttachmentGroupDragFormat, groupName), System.Windows.DragDropEffects.Move);
+            }
+        }
+        else if (_viewModel.SelectedAttachment is { IsEditing: false } attachment)
+        {
+            System.Windows.DragDrop.DoDragDrop(AttachmentsList, attachment, System.Windows.DragDropEffects.Move);
+        }
     }
 
     private void AttachmentsList_MouseDoubleClick(object sender, System.Windows.Input.MouseButtonEventArgs e)
@@ -1853,11 +1946,14 @@ public partial class MainWindow : Window
         e.Handled = true;
     }
 
+    // Como em dicas: o cabeçalho arrasta a categoria inteira; um cartão se move dentro da categoria ou, solto em
+    // outro grupo, passa para aquela categoria. Arquivos do Explorer soltos num grupo já entram nessa categoria.
     private void AttachmentsList_DragOver(object sender, System.Windows.DragEventArgs e)
     {
-        if (e.Data.GetDataPresent(typeof(AttachmentEditorViewModel)))
+        var overGroup = FindGroupName(e.OriginalSource as DependencyObject) is not null;
+        if (e.Data.GetDataPresent(AttachmentGroupDragFormat) || e.Data.GetDataPresent(typeof(AttachmentEditorViewModel)))
         {
-            e.Effects = System.Windows.DragDropEffects.Move;
+            e.Effects = overGroup ? System.Windows.DragDropEffects.Move : System.Windows.DragDropEffects.None;
             e.Handled = true;
             return;
         }
@@ -1867,23 +1963,76 @@ public partial class MainWindow : Window
 
     private void AttachmentsList_Drop(object sender, System.Windows.DragEventArgs e)
     {
-        if (e.Data.GetDataPresent(typeof(AttachmentEditorViewModel)))
+        var dropGroup = FindGroupName(e.OriginalSource as DependencyObject);
+
+        if (e.Data.GetData(AttachmentGroupDragFormat) is string groupName)
         {
-            var attachment = e.Data.GetData(typeof(AttachmentEditorViewModel)) as AttachmentEditorViewModel;
-            if (attachment is null)
+            if (dropGroup is not null)
             {
-                return;
+                _viewModel.MoveAttachmentGroup(groupName, dropGroup);
+                SaveAttachmentsInternal("Ordem dos arquivos salva.");
             }
 
-            var targetIndex = GetAttachmentDropIndex(e.OriginalSource);
-            _viewModel.MoveAttachment(attachment, targetIndex);
-            SaveAttachmentsInternal("Ordem dos arquivos salva.");
             e.Handled = true;
             return;
         }
 
-        FilesPanel_Drop(sender, e);
+        if (e.Data.GetData(typeof(AttachmentEditorViewModel)) is AttachmentEditorViewModel attachment)
+        {
+            if (dropGroup is not null)
+            {
+                var target = FindAncestor<ListBoxItem>(e.OriginalSource as DependencyObject)?.DataContext as AttachmentEditorViewModel;
+                if (string.Equals(attachment.CategoryName, dropGroup, StringComparison.OrdinalIgnoreCase))
+                {
+                    // Solto no espaço do grupo, fora de um cartão: vai para o fim da categoria.
+                    target ??= _viewModel.Attachments.LastOrDefault(a => string.Equals(a.CategoryName, dropGroup, StringComparison.OrdinalIgnoreCase));
+                    if (target is not null)
+                    {
+                        _viewModel.MoveAttachment(attachment, target);
+                        SaveAttachmentsInternal("Ordem dos arquivos salva.");
+                    }
+                }
+                else if (_viewModel.MoveAttachmentToGroup(attachment, dropGroup, target))
+                {
+                    SaveAttachmentsInternal($"\"{attachment.File}\" movido para \"{dropGroup}\" e salvo.");
+                }
+            }
+
+            e.Handled = true;
+            return;
+        }
+
+        // Arquivos do Explorer: soltos sobre um grupo, já entram na categoria dele.
+        if (e.Data.GetDataPresent(System.Windows.DataFormats.FileDrop))
+        {
+            var paths = e.Data.GetData(System.Windows.DataFormats.FileDrop) as string[];
+            AddAttachmentFiles(paths ?? [], dropGroup is null ? null : AppViewModel.CategoryForGroup(dropGroup));
+        }
+
         e.Handled = true;
+    }
+
+    /// <summary>Nome da categoria do grupo (ListBox agrupado) sob o elemento: cabeçalho, cartão ou espaço do grupo.</summary>
+    private static string? FindGroupName(DependencyObject? current) =>
+        (FindAncestor<GroupItem>(current)?.DataContext as System.Windows.Data.CollectionViewGroup)?.Name?.ToString();
+
+    private static ListBoxItem? FindAttachmentItem(DependencyObject parent, AttachmentEditorViewModel attachment)
+    {
+        for (var i = 0; i < VisualTreeHelper.GetChildrenCount(parent); i++)
+        {
+            var child = VisualTreeHelper.GetChild(parent, i);
+            if (child is ListBoxItem { DataContext: AttachmentEditorViewModel vm } item && ReferenceEquals(vm, attachment))
+            {
+                return item;
+            }
+
+            if (FindAttachmentItem(child, attachment) is { } nested)
+            {
+                return nested;
+            }
+        }
+
+        return null;
     }
 
     private void SaveAttachments_Click(object sender, RoutedEventArgs e)
@@ -1942,17 +2091,6 @@ public partial class MainWindow : Window
     {
         OverviewPanel.ScrollToVerticalOffset(OverviewPanel.VerticalOffset - e.Delta);
         e.Handled = true;
-    }
-
-    private int GetAttachmentDropIndex(object originalSource)
-    {
-        var item = FindAncestor<ListBoxItem>(originalSource as DependencyObject);
-        if (item?.DataContext is AttachmentEditorViewModel target)
-        {
-            return _viewModel.Attachments.IndexOf(target);
-        }
-
-        return Math.Max(_viewModel.Attachments.Count - 1, 0);
     }
 
     private static T? FindAncestor<T>(DependencyObject? current) where T : DependencyObject
@@ -2120,14 +2258,14 @@ public partial class MainWindow : Window
         _viewModel.SelectedTip = tip;
         if (!tip.IsEditing)
         {
-            _tipEditSnapshots[tip] = (tip.Title, tip.Url);
+            _tipEditSnapshots[tip] = (tip.Title, tip.Url, tip.Category);
         }
 
         tip.IsEditing = true;
 
         Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
         {
-            if (TipsList.ItemContainerGenerator.ContainerFromItem(tip) is ListBoxItem item &&
+            if (FindTipItem(tip) is { } item &&
                 FindVisualChild<System.Windows.Controls.TextBox>(item) is { } input)
             {
                 input.Focus();
@@ -2145,6 +2283,7 @@ public partial class MainWindow : Window
 
         tip.IsEditing = false;
         _tipEditSnapshots.Remove(tip);
+        _viewModel.RefreshTipGroups(); // a categoria pode ter mudado: a dica vai para o grupo dela
         SaveTipsInternal("Dica atualizada e salva.");
     }
 
@@ -2154,9 +2293,11 @@ public partial class MainWindow : Window
         {
             tip.Title = snapshot.Title;
             tip.Url = snapshot.Url;
+            tip.Category = snapshot.Category;
         }
 
         tip.IsEditing = false;
+        _viewModel.RefreshTipGroups();
         _viewModel.StatusMessage = "Edição cancelada.";
     }
 
@@ -3948,7 +4089,7 @@ public partial class MainWindow : Window
         return true;
     }
 
-    private void AddAttachmentFiles(IEnumerable<string> paths)
+    private void AddAttachmentFiles(IEnumerable<string> paths, string? category = null)
     {
         if (_repository is null || _viewModel.CurrentTrip is null)
         {
@@ -3972,7 +4113,7 @@ public partial class MainWindow : Window
                     File.Copy(sourcePath, destinationPath);
                 }
 
-                _viewModel.AddAttachment(destinationName);
+                _viewModel.AddAttachment(destinationName, category);
                 added++;
             }
         }
@@ -3987,7 +4128,8 @@ public partial class MainWindow : Window
             return;
         }
 
-        SaveAttachmentsInternal(added == 1 ? "Arquivo anexado e salvo." : $"{added} arquivos anexados e salvos.");
+        var where = string.IsNullOrWhiteSpace(category) ? "" : $" em \"{category}\"";
+        SaveAttachmentsInternal(added == 1 ? $"Arquivo anexado{where} e salvo." : $"{added} arquivos anexados{where} e salvos.");
     }
 
     private string CreateUniqueAttachmentFileName(string fileName)

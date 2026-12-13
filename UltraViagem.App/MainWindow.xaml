@@ -1313,6 +1313,12 @@
                                                                                             <Setter Property="IsHitTestVisible" Value="True" />
                                                                                             <Setter Property="ToolTip" Value="Clique para quitar (valor pago = total)" />
                                                                                         </DataTrigger>
+                                                                                        <!-- Pago a mais: só a dica (o clique não faz nada; CanSettle é falso) -->
+                                                                                        <DataTrigger Binding="{Binding IsOverpaid}" Value="True">
+                                                                                            <Setter Property="IsHitTestVisible" Value="True" />
+                                                                                            <Setter Property="Cursor" Value="Arrow" />
+                                                                                            <Setter Property="ToolTip" Value="{Binding OverpaidToolTip}" />
+                                                                                        </DataTrigger>
                                                                                     </Style.Triggers>
                                                                                 </Style>
                                                                             </Button.Style>
@@ -1326,6 +1332,9 @@
                                                                                     <Style.Triggers>
                                                                                         <DataTrigger Binding="{Binding IsPaymentSettled}" Value="True">
                                                                                             <Setter Property="Foreground" Value="#15803D" />
+                                                                                        </DataTrigger>
+                                                                                        <DataTrigger Binding="{Binding IsOverpaid}" Value="True">
+                                                                                            <Setter Property="Foreground" Value="#C2410C" />
                                                                                         </DataTrigger>
                                                                                     </Style.Triggers>
                                                                                 </Style>
@@ -2009,7 +2018,7 @@
 
                         <ListBox x:Name="TipsList"
                                  Grid.Row="1"
-                                 ItemsSource="{Binding Tips}"
+                                 ItemsSource="{Binding TipsView}"
                                  SelectedItem="{Binding SelectedTip}"
                                  PreviewKeyDown="TipsList_PreviewKeyDown"
                                  BorderThickness="0"
@@ -2020,6 +2029,30 @@
                                  PreviewMouseMove="TipsList_PreviewMouseMove"
                                  DragOver="TipsList_DragOver"
                                  Drop="TipsList_Drop">
+                            <ListBox.Resources>
+                                <local:CountLabelConverter x:Key="CountLabel" />
+                            </ListBox.Resources>
+                            <!-- Agrupada por categoria, como Tarefas e Gastos: o cabeçalho arrasta a categoria inteira -->
+                            <ListBox.GroupStyle>
+                                <GroupStyle>
+                                    <GroupStyle.ContainerStyle>
+                                        <Style TargetType="GroupItem">
+                                            <Setter Property="Margin" Value="0,0,0,12" />
+                                        </Style>
+                                    </GroupStyle.ContainerStyle>
+                                    <GroupStyle.HeaderTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,0,0,6" Tag="GroupHeader" Cursor="SizeAll" Background="Transparent">
+                                                <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                                                <TextBlock Text="{Binding ItemCount, Converter={StaticResource CountLabel}, ConverterParameter=dica|dicas}"
+                                                           HorizontalAlignment="Right"
+                                                           Foreground="{StaticResource MutedTextBrush}"
+                                                           FontWeight="SemiBold" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </GroupStyle.HeaderTemplate>
+                                </GroupStyle>
+                            </ListBox.GroupStyle>
                             <ListBox.ItemContainerStyle>
                                 <Style TargetType="ListBoxItem">
                                     <Setter Property="Margin" Value="0,0,0,5" />
@@ -2109,16 +2142,46 @@
                                                   PreviewKeyDown="TipEditView_PreviewKeyDown">
                                                 <Grid.ColumnDefinitions>
                                                     <ColumnDefinition Width="0.22*" />
-                                                    <ColumnDefinition Width="0.78*" />
+                                                    <ColumnDefinition Width="0.16*" />
+                                                    <ColumnDefinition Width="0.62*" />
                                                 </Grid.ColumnDefinitions>
                                                 <TextBox Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}"
                                                          FontSize="12"
                                                          FontWeight="SemiBold"
                                                          Padding="5,2"
                                                          Margin="0,0,6,0"
+                                                         ToolTip="Nome"
                                                          BorderBrush="{StaticResource BorderBrushSoft}"
                                                          Background="{StaticResource InputBackground}" />
-                                                <TextBox Grid.Column="1"
+                                                <!-- Categoria: com o campo vazio, mostra "Categoria" em cinza como dica -->
+                                                <Grid Grid.Column="1" Margin="0,0,6,0">
+                                                    <TextBox x:Name="TipCategoryEditor"
+                                                             Text="{Binding Category, UpdateSourceTrigger=PropertyChanged}"
+                                                             FontSize="12"
+                                                             Padding="5,2"
+                                                             ToolTip="Categoria (vazia = Outros)"
+                                                             BorderBrush="{StaticResource BorderBrushSoft}"
+                                                             Background="{StaticResource InputBackground}" />
+                                                    <TextBlock Text="Categoria"
+                                                               FontSize="12"
+                                                               Margin="8,0,0,0"
+                                                               VerticalAlignment="Center"
+                                                               IsHitTestVisible="False"
+                                                               Foreground="{StaticResource MutedTextBrush}">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding Text, ElementName=TipCategoryEditor}" Value="">
+                                                                        <Setter Property="Visibility" Value="Visible" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </Grid>
+                                                <TextBox Grid.Column="2"
+                                                         ToolTip="Link ou texto"
                                                          Text="{Binding Url, UpdateSourceTrigger=PropertyChanged}"
                                                          FontSize="12"
                                                          Padding="5,2"
@@ -2269,7 +2332,7 @@
 
                         <ListBox x:Name="AttachmentsList"
                                  Grid.Row="1"
-                                 ItemsSource="{Binding Attachments}"
+                                 ItemsSource="{Binding AttachmentsView}"
                                  SelectedItem="{Binding SelectedAttachment}"
                                  PreviewKeyDown="AttachmentsGrid_PreviewKeyDown"
                                  PreviewMouseLeftButtonDown="AttachmentsList_PreviewMouseLeftButtonDown"
@@ -2280,6 +2343,31 @@
                                  BorderThickness="0"
                                  Background="Transparent"
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                            <ListBox.Resources>
+                                <local:CountLabelConverter x:Key="CountLabel" />
+                            </ListBox.Resources>
+                            <!-- Agrupada por categoria, como Dicas: o cabeçalho arrasta a categoria inteira; arquivos do
+                                 Explorer soltos num grupo já entram nessa categoria -->
+                            <ListBox.GroupStyle>
+                                <GroupStyle>
+                                    <GroupStyle.ContainerStyle>
+                                        <Style TargetType="GroupItem">
+                                            <Setter Property="Margin" Value="0,0,0,12" />
+                                        </Style>
+                                    </GroupStyle.ContainerStyle>
+                                    <GroupStyle.HeaderTemplate>
+                                        <DataTemplate>
+                                            <Grid Margin="0,0,0,6" Tag="GroupHeader" Cursor="SizeAll" Background="Transparent">
+                                                <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource AccentBrush}" />
+                                                <TextBlock Text="{Binding ItemCount, Converter={StaticResource CountLabel}, ConverterParameter=arquivo|arquivos}"
+                                                           HorizontalAlignment="Right"
+                                                           Foreground="{StaticResource MutedTextBrush}"
+                                                           FontWeight="SemiBold" />
+                                            </Grid>
+                                        </DataTemplate>
+                                    </GroupStyle.HeaderTemplate>
+                                </GroupStyle>
+                            </ListBox.GroupStyle>
                             <ListBox.ItemContainerStyle>
                                 <Style TargetType="ListBoxItem">
                                     <Setter Property="Margin" Value="0,0,0,5" />
@@ -2359,21 +2447,55 @@
                                                     </TextBlock.Text>
                                                 </TextBlock>
                                             </StackPanel>
-                                            <TextBox x:Name="AttachmentEditView"
-                                                     Text="{Binding File, UpdateSourceTrigger=PropertyChanged}"
-                                                     FontSize="13"
-                                                     FontWeight="SemiBold"
-                                                     Padding="5,2"
-                                                     BorderBrush="{StaticResource BorderBrushSoft}"
-                                                     Background="{StaticResource InputBackground}"
-                                                     Visibility="Collapsed"
-                                                     LostKeyboardFocus="AttachmentEditView_LostKeyboardFocus"
-                                                     PreviewKeyDown="AttachmentEditView_PreviewKeyDown" />
+                                            <!-- Edição: nome do arquivo (renomeia na pasta) e categoria (só no cadastro) -->
+                                            <Grid x:Name="AttachmentEditView"
+                                                  Visibility="Collapsed"
+                                                  LostKeyboardFocus="AttachmentEditView_LostKeyboardFocus"
+                                                  PreviewKeyDown="AttachmentEditView_PreviewKeyDown">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="0.7*" />
+                                                    <ColumnDefinition Width="0.3*" />
+                                                </Grid.ColumnDefinitions>
+                                                <TextBox Text="{Binding File, UpdateSourceTrigger=PropertyChanged}"
+                                                         FontSize="13"
+                                                         FontWeight="SemiBold"
+                                                         Padding="5,2"
+                                                         Margin="0,0,6,0"
+                                                         ToolTip="Nome do arquivo"
+                                                         BorderBrush="{StaticResource BorderBrushSoft}"
+                                                         Background="{StaticResource InputBackground}" />
+                                                <Grid Grid.Column="1">
+                                                    <TextBox x:Name="AttachmentCategoryEditor"
+                                                             Text="{Binding Category, UpdateSourceTrigger=PropertyChanged}"
+                                                             FontSize="13"
+                                                             Padding="5,2"
+                                                             ToolTip="Categoria (vazia = Outros)"
+                                                             BorderBrush="{StaticResource BorderBrushSoft}"
+                                                             Background="{StaticResource InputBackground}" />
+                                                    <TextBlock Text="Categoria"
+                                                               FontSize="13"
+                                                               Margin="8,0,0,0"
+                                                               VerticalAlignment="Center"
+                                                               IsHitTestVisible="False"
+                                                               Foreground="{StaticResource MutedTextBrush}">
+                                                        <TextBlock.Style>
+                                                            <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                                                <Setter Property="Visibility" Value="Collapsed" />
+                                                                <Style.Triggers>
+                                                                    <DataTrigger Binding="{Binding Text, ElementName=AttachmentCategoryEditor}" Value="">
+                                                                        <Setter Property="Visibility" Value="Visible" />
+                                                                    </DataTrigger>
+                                                                </Style.Triggers>
+                                                            </Style>
+                                                        </TextBlock.Style>
+                                                    </TextBlock>
+                                                </Grid>
+                                            </Grid>
                                         </Grid>
                                         <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
                                             <Button Style="{StaticResource CardActionButton}"
                                                     Margin="0,0,6,0"
-                                                    ToolTip="Renomear arquivo"
+                                                    ToolTip="Renomear ou mudar a categoria"
                                                     Click="RenameAttachment_Click">
                                                 <TextBlock Text="&#xE70F;" FontFamily="Segoe MDL2 Assets" FontSize="9.5" Opacity="0.72" />
                                             </Button>

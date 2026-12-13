@@ -64,7 +64,13 @@ public static class AndroidPdfExporter
         if (trip.Links.Count > 0)
         {
             var s = NewSection(doc, trip, "Dicas", landscape: false);
-            foreach (var link in trip.Links) TipRow(s, link);
+            // Com categorias, agrupa como no app Windows; sem nenhuma, lista simples.
+            var groupedLinks = trip.Links.Any(l => !string.IsNullOrWhiteSpace(l.Category));
+            foreach (var group in LinkItem.GroupByCategory(trip.Links))
+            {
+                if (groupedLinks) GroupHeader(s, group.Key);
+                foreach (var link in group) TipRow(s, link);
+            }
         }
 
         // 4. Tarefas
@@ -75,7 +81,7 @@ public static class AndroidPdfExporter
             var grouped = trip.Tasks.Any(t => !string.IsNullOrWhiteSpace(t.Category));
             foreach (var group in TaskItem.GroupByCategory(trip.Tasks))
             {
-                if (grouped) TaskGroupHeader(s, group.Key);
+                if (grouped) GroupHeader(s, group.Key);
                 foreach (var task in group) TaskRow(s, task);
             }
         }
@@ -321,7 +327,8 @@ public static class AndroidPdfExporter
 
     // ── Tarefas ─────────────────────────────────────────────────────────
 
-    private static void TaskGroupHeader(Section section, string name)
+    /// <summary>Subtítulo de categoria nas listas agrupadas (Dicas e Tarefas).</summary>
+    private static void GroupHeader(Section section, string name)
     {
         var p = section.AddParagraph(name);
         p.Format.Font.Size = 11; p.Format.Font.Bold = true;

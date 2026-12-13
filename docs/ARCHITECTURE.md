@@ -141,8 +141,8 @@ Para preparar versões futuras:
 - Sem banco de dados local por enquanto.
 - Sem múltiplos JSONs por viagem.
 - Tarefas têm categoria opcional (agrupamento como nos gastos), status `pendente`/`concluída` e notas.
-- Dicas são apenas `nome` e `link`, sem categorias.
-- Arquivos têm apenas nome de arquivo, sem texto, categoria ou associação por enquanto.
+- Dicas têm `nome`, `link` e categoria opcional (agrupamento como em tarefas e gastos).
+- Arquivos têm nome de arquivo e categoria opcional, guardada só no `trip.json`: o arquivo físico continua na pasta da viagem, sem subpastas (mover arquivo no Drive arriscaria conflitos de sincronização e exigiria suporte a pastas nos três acessos do Android).
 - A edição do mapa acontece no Google My Maps; o app apenas guarda o link público e exibe o mapa.
 - Favoritos ficam em `config.json`, na lista `favoriteTrips`; a estrela da visão geral e a janela de seleção usam o mesmo estado.
 - A janela `Sobre` lê a data do build a partir do arquivo do assembly em execução.
