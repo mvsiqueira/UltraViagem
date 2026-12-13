@@ -624,6 +624,19 @@ public partial class MainWindow : Window
     private static System.Windows.DragDropEffects MoveOrCopyEffect(System.Windows.DragEventArgs e) =>
         IsCopyDrag(e) ? System.Windows.DragDropEffects.Copy : System.Windows.DragDropEffects.Move;
 
+    /// <summary>
+    /// Pai de um elemento ao subir a árvore a partir do alvo de um clique ou arrasto. Clicar no texto de uma nota
+    /// com link (<see cref="LinkText"/>) tem como alvo um Run ou Hyperlink, que não são Visual: o
+    /// VisualTreeHelper lança exceção para eles (o app fechava). Para esses, sobe pela árvore lógica até o
+    /// TextBlock, e dali segue pela árvore visual.
+    /// </summary>
+    private static DependencyObject? ParentOf(DependencyObject current) => current switch
+    {
+        System.Windows.Media.Visual or System.Windows.Media.Media3D.Visual3D => System.Windows.Media.VisualTreeHelper.GetParent(current),
+        FrameworkContentElement content => content.Parent,
+        _ => LogicalTreeHelper.GetParent(current),
+    };
+
     private static ExpenseCategoryGroupViewModel? FindExpenseCategoryGroup(DependencyObject? current)
     {
         while (current is not null)
@@ -633,7 +646,7 @@ public partial class MainWindow : Window
                 return group;
             }
 
-            current = System.Windows.Media.VisualTreeHelper.GetParent(current);
+            current = ParentOf(current);
         }
 
         return null;
@@ -648,7 +661,7 @@ public partial class MainWindow : Window
                 return expense;
             }
 
-            current = System.Windows.Media.VisualTreeHelper.GetParent(current);
+            current = ParentOf(current);
         }
 
         return null;
@@ -663,7 +676,7 @@ public partial class MainWindow : Window
                 return fe;
             }
 
-            current = System.Windows.Media.VisualTreeHelper.GetParent(current);
+            current = ParentOf(current);
         }
 
         return null;
@@ -1206,7 +1219,7 @@ public partial class MainWindow : Window
                 return group;
             }
 
-            current = VisualTreeHelper.GetParent(current);
+            current = ParentOf(current);
         }
 
         return null;
@@ -1881,7 +1894,7 @@ public partial class MainWindow : Window
                 return true;
             }
 
-            current = System.Windows.Media.VisualTreeHelper.GetParent(current);
+            current = ParentOf(current);
         }
 
         return false;
@@ -2102,7 +2115,7 @@ public partial class MainWindow : Window
                 return typed;
             }
 
-            current = System.Windows.Media.VisualTreeHelper.GetParent(current);
+            current = ParentOf(current);
         }
 
         return null;
@@ -2467,7 +2480,7 @@ public partial class MainWindow : Window
                 return true;
             }
 
-            current = VisualTreeHelper.GetParent(current);
+            current = ParentOf(current);
         }
 
         return false;
@@ -2505,7 +2518,7 @@ public partial class MainWindow : Window
                 return typedCurrent;
             }
 
-            current = VisualTreeHelper.GetParent(current);
+            current = ParentOf(current);
         }
 
         return null;
