@@ -3291,7 +3291,9 @@ public partial class MainWindow : Window
             }
             e.Handled = true; // não borbulha para o painel
         }
-        // Enter simples: não marca como handled → borbulha para ItineraryPanel_PreviewKeyDown
+        // Enter simples: o ItineraryPanel_PreviewKeyDown (que roda antes, no túnel) aceita a edição.
+        // Os campos têm AcceptsReturn="True" só para colar texto com várias linhas: sem isso, o TextBox
+        // descarta tudo depois da primeira quebra de linha ao colar.
     }
 
     private void ItineraryPanel_PreviewKeyDown(object sender, System.Windows.Input.KeyEventArgs e)

@@ -3048,7 +3048,7 @@
                                                         <TextBox Text="{Binding EditingActivity.EditDetails, UpdateSourceTrigger=PropertyChanged}"
                                                                  Height="64" TextWrapping="Wrap"
                                                                  VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
-                                                                 PreviewKeyDown="MultilineEditField_PreviewKeyDown" />
+                                                                 AcceptsReturn="True" PreviewKeyDown="MultilineEditField_PreviewKeyDown" />
                                                     </StackPanel>
                                                     <!-- Dados adicionais abaixo de Detalhes: mínimo de 3 linhas, cresce com o conteúdo -->
                                                     <StackPanel Grid.Row="2" Grid.ColumnSpan="4" Margin="0,0,0,8">
@@ -3056,7 +3056,7 @@
                                                         <TextBox Text="{Binding EditingActivity.EditAdditionalData, UpdateSourceTrigger=PropertyChanged}"
                                                                  MinLines="3" TextWrapping="Wrap"
                                                                  VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
-                                                                 PreviewKeyDown="MultilineEditField_PreviewKeyDown" />
+                                                                 AcceptsReturn="True" PreviewKeyDown="MultilineEditField_PreviewKeyDown" />
                                                     </StackPanel>
 
                                                     <!-- Row 3: Ícone + Cor (esquerda) | Copiar Estilo / Colar Estilo / Duplicar Atividade (direita) -->
@@ -3476,7 +3476,7 @@
                                                                 <TextBox Text="{Binding EditingActivity.EditDetails, UpdateSourceTrigger=PropertyChanged}"
                                                                          Height="64" TextWrapping="Wrap"
                                                                          VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
-                                                                         PreviewKeyDown="MultilineEditField_PreviewKeyDown" />
+                                                                         AcceptsReturn="True" PreviewKeyDown="MultilineEditField_PreviewKeyDown" />
                                                             </StackPanel>
                                                             <!-- Dados adicionais abaixo de Detalhes: mínimo de 3 linhas, cresce com o conteúdo -->
                                                             <StackPanel Grid.Row="2" Grid.ColumnSpan="4" Margin="0,0,0,8">
@@ -3484,7 +3484,7 @@
                                                                 <TextBox Text="{Binding EditingActivity.EditAdditionalData, UpdateSourceTrigger=PropertyChanged}"
                                                                          MinLines="3" TextWrapping="Wrap"
                                                                          VerticalScrollBarVisibility="Auto" VerticalContentAlignment="Top"
-                                                                         PreviewKeyDown="MultilineEditField_PreviewKeyDown" />
+                                                                         AcceptsReturn="True" PreviewKeyDown="MultilineEditField_PreviewKeyDown" />
                                                             </StackPanel>
 
                                                             <DockPanel Grid.Row="3" Grid.ColumnSpan="4">

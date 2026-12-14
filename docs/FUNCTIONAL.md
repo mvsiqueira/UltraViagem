@@ -274,7 +274,7 @@ Cada atividade tem:
 - **Detalhes** (texto livre, opcional);
 - **Dados adicionais** (texto livre, opcional).
 
-No editor inline, Detalhes e Dados adicionais ocupam a largura toda, um abaixo do outro; Dados adicionais tem altura mínima de três linhas e cresce conforme o conteúdo.
+No editor inline, Detalhes e Dados adicionais ocupam a largura toda, um abaixo do outro; Dados adicionais tem altura mínima de três linhas e cresce conforme o conteúdo. Nos dois campos, Shift+Enter quebra a linha e colar texto com várias linhas mantém todas as linhas.
 
 Atividades do tipo `Pernoite` são exibidas com bordas arredondadas (pílula) e padding vertical reduzido para indicar visualmente a hospedagem.
 
