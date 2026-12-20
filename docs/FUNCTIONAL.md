@@ -147,21 +147,21 @@ Dicas usam a lista `links` do `trip.json`.
 Na visão geral:
 
 - aparece um card compacto com as primeiras dicas;
-- links válidos aparecem clicáveis diretamente no card;
+- o texto da dica aparece em várias linhas, com os endereços web clicáveis (como na tela de dicas);
 - o cabeçalho do card é clicável e abre a tela completa.
 
 Na tela de dicas:
 
 - lista compacta de cards com nome e texto/link, agrupada por categoria como tarefas e gastos: cabeçalho com o nome da categoria e a contagem ("3 dicas"); sem categoria = **Outros**; os grupos seguem a ordem em que cada categoria aparece;
 - botão `+ Nova Dica`;
-- links válidos aparecem clicáveis;
+- o texto da dica pode ter várias linhas e mistura texto e links: endereços web (`http://`/`https://`) dentro do texto viram links clicáveis, no mesmo estilo das notas das tarefas; o nome fica no topo do card, alinhado à primeira linha;
 - o lápis coloca o card em edição inline, com os campos nome, categoria (com o texto "Categoria" em cinza quando vazio) e texto/link;
 - ao aplicar a edição, se a categoria mudou, a dica passa para o grupo correspondente (o reagrupamento espera o fim da edição);
 - `F2` edita o card selecionado;
-- `Enter` aplica a edição;
+- `Enter` aplica a edição; `Shift+Enter` no campo de texto quebra a linha (colar texto com várias linhas mantém todas);
 - `Esc` descarta a edição;
 - sair do foco aplica a edição;
-- duplo clique no espaço do nome ou texto/link entra em edição;
+- duplo clique no espaço do nome ou texto/link entra em edição (o duplo clique num link não entra em edição);
 - ao entrar em edição (dica nova ou existente), o cursor já cai no campo do nome, com o texto selecionado;
 - cada card tem ação para excluir;
 - arrastar um card reordena dentro da categoria; arrastar o cabeçalho move a categoria inteira;
@@ -444,11 +444,11 @@ A tela de gastos permite:
 - reordenar categorias inteiras com drag-and-drop pelo cabeçalho do grupo;
 - selecionar um card alterando o fundo do próprio card;
 - ativar/desativar um gasto por um controle visual de status no card;
-- ver no card o status de pagamento: "Quitado" (verde), "A pagar" ou "Falta X" (vermelho), ou "Pago a mais X" (laranja) quando o valor pago passa do total (gasto ativo; diferença arredondada a centavos); a dica do "Pago a mais" mostra o pago e o total e sugere conferir o valor pago, o preço ou a cotação; gastos com valor zero não mostram status;
+- ver no card o status de pagamento: "Quitado" (verde), "A pagar" ou "Falta X" (vermelho), ou "Pago a mais X" (laranja) quando o valor pago passa do total (diferença arredondada a centavos); a dica do "Pago a mais" mostra o pago e o total e sugere conferir o valor pago, o preço ou a cotação; gastos inativos ou com valor zero não mostram status; o total do card de um gasto inativo aparece cheio (total × cotação), em cinza, e não entra nos totais;
 - quitar um gasto: clicar no status "A pagar" ou "Falta X" do card preenche o valor pago com o total na moeda base e salva; a barra de status mostra a confirmação com o link **Desfazer**, que volta o valor pago anterior (o link some quando outra mensagem aparece). No editor, o link **Quitar** ao lado de "Pago em" faz o mesmo no campo, gravado ao aceitar a edição. Gasto inativo, zerado ou já quitado não oferece a quitação;
 - editar ou criar gastos expandindo o próprio card, sem abrir janela modal; ao abrir a edição (gasto novo ou existente), o cursor já cai no campo da descrição, com o texto selecionado;
 - ao abrir um card para edição (ou criar um gasto), a lista rola o mínimo necessário para o card expandido ficar inteiro visível;
-- editar descrição, empresa, link, observações, preço unitário, taxas unitárias, pessoas, quantidade, moeda, cotação do item e valor pago; apagar o preço, as taxas ou o valor pago (campo vazio ao sair do campo ou ao salvar) grava zero; a cotação vazia ou qualquer texto inválido volta ao valor anterior;
+- editar descrição, empresa, link, observações, preço unitário, taxas unitárias, pessoas, quantidade, moeda, cotação do item e valor pago; no editor, os valores ficam numa linha só: Preço, Moeda, Taxas, Pessoas, Qtd., **Total** (só leitura, na moeda do gasto), Cotação, **Total em <moeda base>** (só leitura, total × cotação, mesmo com o gasto inativo) e Pago em <moeda base>; os totais só leitura se atualizam ao sair de cada campo; apagar o preço, as taxas ou o valor pago (campo vazio ao sair do campo ou ao salvar) grava zero; a cotação vazia ou qualquer texto inválido volta ao valor anterior;
 - `Enter` aceita a edição gravando também o campo que está sendo digitado (inclusive os numéricos, que só são formatados ao sair do campo); `Esc` descarta, inclusive o que foi digitado no campo atual;
 - acompanhar o subtotal convertido para a moeda base da viagem;
 - consultar totais e distribuição por categoria na aba de resumo;

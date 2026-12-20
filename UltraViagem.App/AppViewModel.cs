@@ -2963,6 +2963,7 @@ public sealed class ExpenseEditorViewModel : NotifyObject
         {
             OnPropertyChanged(nameof(PriceText));
             OnPropertyChanged(nameof(TaxesText));
+            OnPropertyChanged(nameof(SubtotalText));
             OnPropertyChanged(nameof(SummaryLine));
             OnPropertyChanged(nameof(QuantityLine));
         }
@@ -2970,6 +2971,7 @@ public sealed class ExpenseEditorViewModel : NotifyObject
         {
             OnPropertyChanged(nameof(PaidAmountText));
             OnPropertyChanged(nameof(SubtotalBaseLabel));
+            OnPropertyChanged(nameof(SubtotalInBaseText));
             OnPropertyChanged(nameof(PaidLabel));
             OnPropertyChanged(nameof(PendingLabel));
             OnPropertyChanged(nameof(PaymentStatusLabel));
@@ -3015,11 +3017,27 @@ public sealed class ExpenseEditorViewModel : NotifyObject
         }
     }
     public string TypeLabel => string.IsNullOrWhiteSpace(Type) ? "Outros" : Type.Trim();
-    public string SubtotalBaseLabel => FormatBaseCurrencyAmount(SubtotalBase);
+
+    /// <summary>Total na moeda do gasto ((preço + taxas) × pessoas × quantidade), para o campo só leitura do editor.</summary>
+    public string SubtotalText => FormatCurrencyAmount(Currency, Subtotal);
+
+    /// <summary>
+    /// Total convertido para a moeda base, para o campo só leitura do editor. Ao contrário de
+    /// <see cref="SubtotalBase"/>, não zera quando o gasto está inativo: mostra quanto o gasto custaria.
+    /// </summary>
+    public string SubtotalInBaseText => SubtotalInBase.ToString($"N{GetDecimalDigits(BaseCurrency)}", Culture);
+
+    /// <summary>Total × cotação, mesmo com o gasto inativo (quanto o gasto custaria).</summary>
+    public decimal SubtotalInBase => Subtotal * ExchangeRateToBase;
+    /// <summary>
+    /// Total do card na moeda base. Gasto inativo mostra o valor cheio (o card o pinta de cinza), em vez de zero;
+    /// os totais do orçamento continuam usando <see cref="SubtotalBase"/>, que zera o inativo.
+    /// </summary>
+    public string SubtotalBaseLabel => FormatBaseCurrencyAmount(SubtotalInBase);
     public string PaidLabel => PaidAmount > 0 ? $"Pago {FormatBaseCurrencyAmount(PaidAmount)}" : "Não pago";
     public string PendingLabel => PendingAmount > 0 ? $"Falta {FormatBaseCurrencyAmount(PendingAmount)}" : "Quitado";
-    // Gasto com valor zero não tem status de pagamento (nem "Quitado" nem "A pagar").
-    public string PaymentStatusLabel => Subtotal == 0
+    // Gasto inativo ou com valor zero não tem status de pagamento (nem "Quitado" nem "A pagar").
+    public string PaymentStatusLabel => !IsActive || Subtotal == 0
         ? ""
         : IsOverpaid
             ? $"Pago a mais {FormatBaseCurrencyAmount(OverpaidAmount)}"
@@ -3159,6 +3177,8 @@ public sealed class ExpenseEditorViewModel : NotifyObject
             base.OnPropertyChanged(nameof(OverpaidAmount));
             base.OnPropertyChanged(nameof(IsOverpaid));
             base.OnPropertyChanged(nameof(OverpaidToolTip));
+            base.OnPropertyChanged(nameof(SubtotalText));
+            base.OnPropertyChanged(nameof(SubtotalInBaseText));
         }
 
         if (propertyName is nameof(Price))
@@ -3181,6 +3201,7 @@ public sealed class ExpenseEditorViewModel : NotifyObject
         {
             base.OnPropertyChanged(nameof(PriceText));
             base.OnPropertyChanged(nameof(TaxesText));
+            base.OnPropertyChanged(nameof(SubtotalText));
             base.OnPropertyChanged(nameof(ExchangeRateText));
         }
 

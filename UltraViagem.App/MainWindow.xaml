@@ -15,6 +15,16 @@
         Background="{StaticResource PageBackground}">
     <Window.Resources>
         <!-- Chave liga/desliga (gastos ativos e tarefas concluídas) -->
+        <!-- Campo de valor calculado (só leitura) no editor de gastos: mesmo tamanho dos campos editáveis, fundo cinza -->
+        <Style x:Key="ReadOnlyAmountBox" TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+            <Setter Property="IsReadOnly" Value="True" />
+            <Setter Property="IsTabStop" Value="False" />
+            <Setter Property="Padding" Value="6" />
+            <Setter Property="Margin" Value="0,4,0,0" />
+            <Setter Property="Background" Value="#F1F4F3" />
+            <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+        </Style>
         <Style x:Key="ToggleSwitch" TargetType="ToggleButton">
             <Setter Property="Width" Value="44" />
             <Setter Property="Height" Value="24" />
@@ -911,28 +921,13 @@
                                                 <Border Padding="0,7" Margin="0,0,0,1">
                                                     <StackPanel>
                                                         <TextBlock Text="{Binding Title}" FontWeight="SemiBold" TextWrapping="Wrap" />
-                                                        <Grid>
-                                                            <Button x:Name="OverviewTipLinkButton"
-                                                                    Style="{StaticResource LinkButton}"
-                                                                    Click="OpenTipLink_Click"
-                                                                    ToolTip="Abrir link">
-                                                                <TextBlock Text="{Binding Url}" Foreground="{StaticResource AccentBrush}" FontSize="12" TextWrapping="Wrap" />
-                                                            </Button>
-                                                            <TextBlock x:Name="OverviewTipText"
-                                                                       Text="{Binding Url}"
-                                                                       Foreground="{StaticResource MutedTextBrush}"
-                                                                       FontSize="12"
-                                                                       TextWrapping="Wrap"
-                                                                       Visibility="Collapsed" />
-                                                        </Grid>
+                                                        <!-- Texto da dica com os endereços web clicáveis -->
+                                                        <TextBlock local:LinkText.Text="{Binding Url}"
+                                                                   Foreground="{StaticResource MutedTextBrush}"
+                                                                   FontSize="12"
+                                                                   TextWrapping="Wrap" />
                                                     </StackPanel>
                                                 </Border>
-                                                <DataTemplate.Triggers>
-                                                    <DataTrigger Binding="{Binding HasValidUrl}" Value="False">
-                                                        <Setter TargetName="OverviewTipLinkButton" Property="Visibility" Value="Collapsed" />
-                                                        <Setter TargetName="OverviewTipText" Property="Visibility" Value="Visible" />
-                                                    </DataTrigger>
-                                                </DataTemplate.Triggers>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
@@ -1293,12 +1288,24 @@
                                                                             <RowDefinition Height="Auto" />
                                                                             <RowDefinition Height="Auto" />
                                                                         </Grid.RowDefinitions>
+                                                                        <!-- Total do gasto; inativo mostra o valor cheio em cinza (não entra nos totais) -->
                                                                         <TextBlock Text="{Binding SubtotalBaseLabel}"
                                                                                    FontSize="15"
                                                                                    FontWeight="Bold"
-                                                                                   Foreground="{StaticResource AccentBrush}"
                                                                                    TextAlignment="Right"
-                                                                                   TextTrimming="CharacterEllipsis" />
+                                                                                   TextTrimming="CharacterEllipsis">
+                                                                            <TextBlock.Style>
+                                                                                <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+                                                                                    <Setter Property="Foreground" Value="{StaticResource AccentBrush}" />
+                                                                                    <Style.Triggers>
+                                                                                        <DataTrigger Binding="{Binding IsActive}" Value="False">
+                                                                                            <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+                                                                                            <Setter Property="ToolTip" Value="Gasto desativado: não entra nos totais" />
+                                                                                        </DataTrigger>
+                                                                                    </Style.Triggers>
+                                                                                </Style>
+                                                                            </TextBlock.Style>
+                                                                        </TextBlock>
                                                                         <!-- Status de pagamento: com algo a pagar, um clique quita o gasto -->
                                                                         <Button Grid.Row="1"
                                                                                 HorizontalAlignment="Right"
@@ -1400,90 +1407,110 @@
                                                                             <RowDefinition Height="Auto" />
                                                                         </Grid.RowDefinitions>
                                                                         <Grid.ColumnDefinitions>
-                                                                            <ColumnDefinition Width="1.45*" />
+                                                                            <ColumnDefinition Width="2*" />
                                                                             <ColumnDefinition Width="1*" />
-                                                                            <ColumnDefinition Width="1*" />
-                                                                            <ColumnDefinition Width="0.72*" />
-                                                                            <ColumnDefinition Width="0.72*" />
+                                                                            <ColumnDefinition Width="1.5*" />
                                                                         </Grid.ColumnDefinitions>
 
-                                                                        <StackPanel Grid.ColumnSpan="2" Margin="0,0,10,10">
+                                                                        <StackPanel Margin="0,0,10,10">
                                                                             <TextBlock Text="Descrição" Style="{StaticResource Caption}" />
                                                                             <TextBox Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" Padding="6" Margin="0,4,0,0" Tag="EditTitle" />
                                                                         </StackPanel>
-                                                                        <StackPanel Grid.Column="2" Margin="0,0,10,10">
+                                                                        <StackPanel Grid.Column="1" Margin="0,0,10,10">
                                                                             <TextBlock Text="Categoria" Style="{StaticResource Caption}" />
                                                                             <TextBox Text="{Binding Type, UpdateSourceTrigger=PropertyChanged}" Padding="6" Margin="0,4,0,0" />
                                                                         </StackPanel>
-                                                                        <StackPanel Grid.Column="3" Grid.ColumnSpan="2" Margin="0,0,0,10">
+                                                                        <StackPanel Grid.Column="2" Margin="0,0,0,10">
                                                                             <TextBlock Text="Empresa" Style="{StaticResource Caption}" />
                                                                             <TextBox Text="{Binding Company, UpdateSourceTrigger=PropertyChanged}" Padding="6" Margin="0,4,0,0" />
                                                                         </StackPanel>
 
-                                                                        <StackPanel Grid.Row="1" Margin="0,0,10,10">
-                                                                            <TextBlock Text="Preço" Style="{StaticResource Caption}" />
-                                                                            <TextBox Text="{Binding PriceText, UpdateSourceTrigger=LostFocus}" Padding="6" Margin="0,4,0,0" />
-                                                                        </StackPanel>
-                                                                        <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,0,10,10">
-                                                                            <TextBlock Text="Taxas" Style="{StaticResource Caption}" />
-                                                                            <TextBox Text="{Binding TaxesText, UpdateSourceTrigger=LostFocus}" Padding="6" Margin="0,4,0,0" />
-                                                                        </StackPanel>
-                                                                        <StackPanel Grid.Row="1" Grid.Column="2" Margin="0,0,10,10">
-                                                                            <TextBlock Text="Pessoas" Style="{StaticResource Caption}" />
-                                                                            <TextBox Text="{Binding People, UpdateSourceTrigger=PropertyChanged}" Padding="6" Margin="0,4,0,0" />
-                                                                        </StackPanel>
-                                                                        <StackPanel Grid.Row="1" Grid.Column="3" Margin="0,0,10,10">
-                                                                            <TextBlock Text="Qtd." Style="{StaticResource Caption}" />
-                                                                            <TextBox Text="{Binding Quantity, UpdateSourceTrigger=PropertyChanged}" Padding="6" Margin="0,4,0,0" />
-                                                                        </StackPanel>
-                                                                        <StackPanel Grid.Row="1" Grid.Column="4" Margin="0,0,0,10">
-                                                                            <TextBlock Text="Moeda" Style="{StaticResource Caption}" />
-                                                                            <TextBox Text="{Binding Currency, UpdateSourceTrigger=PropertyChanged}" Padding="6" Margin="0,4,0,0" />
-                                                                        </StackPanel>
+                                                                        <!-- Valores numa linha só: Preço, Moeda, Taxas, Pessoas, Qtd., Total, Cotação, Total na moeda base e Pago -->
+                                                                        <Grid Grid.Row="1" Grid.ColumnSpan="3" Margin="0,0,0,10">
+                                                                            <Grid.ColumnDefinitions>
+                                                                                <ColumnDefinition Width="1*" />
+                                                                                <ColumnDefinition Width="0.65*" />
+                                                                                <ColumnDefinition Width="0.9*" />
+                                                                                <ColumnDefinition Width="0.65*" />
+                                                                                <ColumnDefinition Width="0.6*" />
+                                                                                <ColumnDefinition Width="1*" />
+                                                                                <ColumnDefinition Width="1.45*" />
+                                                                                <ColumnDefinition Width="1.05*" />
+                                                                                <ColumnDefinition Width="1.3*" />
+                                                                            </Grid.ColumnDefinitions>
+                                                                            <StackPanel Grid.Column="0" Margin="0,0,8,0">
+                                                                                <TextBlock Text="Preço" Style="{StaticResource Caption}" />
+                                                                                <TextBox Text="{Binding PriceText, UpdateSourceTrigger=LostFocus}" Padding="6" Margin="0,4,0,0" />
+                                                                            </StackPanel>
+                                                                            <StackPanel Grid.Column="1" Margin="0,0,8,0">
+                                                                                <TextBlock Text="Moeda" Style="{StaticResource Caption}" />
+                                                                                <TextBox Text="{Binding Currency, UpdateSourceTrigger=PropertyChanged}" Padding="6" Margin="0,4,0,0" />
+                                                                            </StackPanel>
+                                                                            <StackPanel Grid.Column="2" Margin="0,0,8,0">
+                                                                                <TextBlock Text="Taxas" Style="{StaticResource Caption}" />
+                                                                                <TextBox Text="{Binding TaxesText, UpdateSourceTrigger=LostFocus}" Padding="6" Margin="0,4,0,0" />
+                                                                            </StackPanel>
+                                                                            <StackPanel Grid.Column="3" Margin="0,0,8,0">
+                                                                                <TextBlock Text="Pessoas" Style="{StaticResource Caption}" />
+                                                                                <TextBox Text="{Binding People, UpdateSourceTrigger=PropertyChanged}" Padding="6" Margin="0,4,0,0" />
+                                                                            </StackPanel>
+                                                                            <StackPanel Grid.Column="4" Margin="0,0,8,0">
+                                                                                <TextBlock Text="Qtd." Style="{StaticResource Caption}" />
+                                                                                <TextBox Text="{Binding Quantity, UpdateSourceTrigger=PropertyChanged}" Padding="6" Margin="0,4,0,0" />
+                                                                            </StackPanel>
+                                                                            <StackPanel Grid.Column="5" Margin="0,0,8,0">
+                                                                                <TextBlock Text="Total" Style="{StaticResource Caption}" />
+                                                                                <TextBox Text="{Binding SubtotalText, Mode=OneWay}" Style="{StaticResource ReadOnlyAmountBox}" ToolTip="(Preço + taxas) × pessoas × quantidade, na moeda do gasto" />
+                                                                            </StackPanel>
+                                                                            <StackPanel Grid.Column="6" Margin="0,0,8,0">
+                                                                                <DockPanel LastChildFill="False">
+                                                                                    <TextBlock Text="Cotação" Style="{StaticResource Caption}" DockPanel.Dock="Left" />
+                                                                                    <CheckBox Content="Automática"
+                                                                                              IsChecked="{Binding UseAutomaticRate}"
+                                                                                              DockPanel.Dock="Right"
+                                                                                              VerticalAlignment="Center"
+                                                                                              FontSize="11" />
+                                                                                </DockPanel>
+                                                                                <TextBox Text="{Binding ExchangeRateText, UpdateSourceTrigger=LostFocus}"
+                                                                                         IsEnabled="{Binding UseFixedRate}"
+                                                                                         Padding="6" Margin="0,4,0,0">
+                                                                                    <TextBox.Style>
+                                                                                        <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
+                                                                                            <Style.Triggers>
+                                                                                                <DataTrigger Binding="{Binding UseAutomaticRate}" Value="True">
+                                                                                                    <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
+                                                                                                </DataTrigger>
+                                                                                            </Style.Triggers>
+                                                                                        </Style>
+                                                                                    </TextBox.Style>
+                                                                                </TextBox>
+                                                                            </StackPanel>
+                                                                            <StackPanel Grid.Column="7" Margin="0,0,8,0">
+                                                                                <TextBlock Text="{Binding DataContext.BaseCurrencyCode, RelativeSource={RelativeSource AncestorType=Window}, StringFormat='Total em {0}'}" Style="{StaticResource Caption}" />
+                                                                                <TextBox Text="{Binding SubtotalInBaseText, Mode=OneWay}" Style="{StaticResource ReadOnlyAmountBox}" ToolTip="Total × cotação" />
+                                                                            </StackPanel>
+                                                                            <StackPanel Grid.Column="8">
+                                                                                <DockPanel LastChildFill="False">
+                                                                                    <TextBlock Text="{Binding DataContext.BaseCurrencyCode, RelativeSource={RelativeSource AncestorType=Window}, StringFormat='Pago em {0}'}" Style="{StaticResource Caption}" DockPanel.Dock="Left" />
+                                                                                    <Button Content="Quitar"
+                                                                                            DockPanel.Dock="Right"
+                                                                                            VerticalAlignment="Center"
+                                                                                            FontSize="11"
+                                                                                            Foreground="{StaticResource AccentBrush}"
+                                                                                            Style="{StaticResource LinkButton}"
+                                                                                            ToolTip="Preenche o valor pago com o total do gasto"
+                                                                                            Visibility="{Binding CanSettle, Converter={StaticResource BoolToVisibility}}"
+                                                                                            Click="SettleExpenseInEditor_Click" />
+                                                                                </DockPanel>
+                                                                                <TextBox Text="{Binding PaidAmountText, UpdateSourceTrigger=LostFocus}" Padding="6" Margin="0,4,0,0" />
+                                                                            </StackPanel>
+                                                                        </Grid>
 
-                                                                        <StackPanel Grid.Row="2" Grid.Column="0" Margin="0,0,10,0">
-                                                                            <DockPanel LastChildFill="False">
-                                                                                <TextBlock Text="Cotação" Style="{StaticResource Caption}" DockPanel.Dock="Left" />
-                                                                                <CheckBox Content="Automática"
-                                                                                          IsChecked="{Binding UseAutomaticRate}"
-                                                                                          DockPanel.Dock="Right"
-                                                                                          VerticalAlignment="Center"
-                                                                                          FontSize="11" />
-                                                                            </DockPanel>
-                                                                            <TextBox Text="{Binding ExchangeRateText, UpdateSourceTrigger=LostFocus}"
-                                                                                     IsEnabled="{Binding UseFixedRate}"
-                                                                                     Padding="6" Margin="0,4,0,0">
-                                                                                <TextBox.Style>
-                                                                                    <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}">
-                                                                                        <Style.Triggers>
-                                                                                            <DataTrigger Binding="{Binding UseAutomaticRate}" Value="True">
-                                                                                                <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}" />
-                                                                                            </DataTrigger>
-                                                                                        </Style.Triggers>
-                                                                                    </Style>
-                                                                                </TextBox.Style>
-                                                                            </TextBox>
-                                                                        </StackPanel>
-                                                                        <StackPanel Grid.Row="2" Grid.Column="1" Margin="0,0,10,0">
-                                                                            <DockPanel LastChildFill="False">
-                                                                                <TextBlock Text="{Binding DataContext.BaseCurrencyCode, RelativeSource={RelativeSource AncestorType=Window}, StringFormat='Pago em {0}'}" Style="{StaticResource Caption}" DockPanel.Dock="Left" />
-                                                                                <Button Content="Quitar"
-                                                                                        DockPanel.Dock="Right"
-                                                                                        VerticalAlignment="Center"
-                                                                                        FontSize="11"
-                                                                                        Foreground="{StaticResource AccentBrush}"
-                                                                                        Style="{StaticResource LinkButton}"
-                                                                                        ToolTip="Preenche o valor pago com o total do gasto"
-                                                                                        Visibility="{Binding CanSettle, Converter={StaticResource BoolToVisibility}}"
-                                                                                        Click="SettleExpenseInEditor_Click" />
-                                                                            </DockPanel>
-                                                                            <TextBox Text="{Binding PaidAmountText, UpdateSourceTrigger=LostFocus}" Padding="6" Margin="0,4,0,0" />
-                                                                        </StackPanel>
-                                                                        <StackPanel Grid.Row="2" Grid.Column="2" Grid.ColumnSpan="3" Margin="0,0,0,0">
+                                                                        <StackPanel Grid.Row="2" Grid.ColumnSpan="3">
                                                                             <TextBlock Text="Link" Style="{StaticResource Caption}" />
                                                                             <TextBox Text="{Binding Link, UpdateSourceTrigger=PropertyChanged}" Padding="6" Margin="0,4,0,0" />
                                                                         </StackPanel>
-                                                                        <StackPanel Grid.Row="3" Grid.ColumnSpan="5" Margin="0,10,0,0">
+                                                                        <StackPanel Grid.Row="3" Grid.ColumnSpan="3" Margin="0,10,0,0">
                                                                             <TextBlock Text="Observações" Style="{StaticResource Caption}" />
                                                                             <TextBox Text="{Binding Notes, UpdateSourceTrigger=PropertyChanged}"
                                                                                      Padding="6"
@@ -2113,27 +2140,16 @@
                                                            FontSize="13"
                                                            FontWeight="SemiBold"
                                                            TextTrimming="CharacterEllipsis"
-                                                           VerticalAlignment="Center"
-                                                           Margin="0,0,10,0" />
-                                                <Button x:Name="TipLinkButton"
-                                                        Grid.Column="1"
-                                                        Style="{StaticResource LinkButton}"
-                                                        Click="OpenTipLink_Click"
-                                                        ToolTip="Abrir link"
-                                                        VerticalAlignment="Center">
-                                                    <TextBlock Text="{Binding Url}"
-                                                               FontSize="12"
-                                                                Foreground="{StaticResource AccentBrush}"
-                                                                TextTrimming="CharacterEllipsis" />
-                                                </Button>
-                                                <TextBlock x:Name="TipPlainText"
-                                                           Grid.Column="1"
-                                                           Text="{Binding Url}"
+                                                           VerticalAlignment="Top"
+                                                           Margin="0,5,10,5" />
+                                                <!-- Texto da dica em várias linhas, com os endereços web clicáveis (como as notas das tarefas) -->
+                                                <TextBlock Grid.Column="1"
+                                                           local:LinkText.Text="{Binding Url}"
                                                            FontSize="12"
                                                            Foreground="{StaticResource MutedTextBrush}"
-                                                           TextTrimming="CharacterEllipsis"
+                                                           TextWrapping="Wrap"
                                                            VerticalAlignment="Center"
-                                                           Visibility="Collapsed" />
+                                                           Margin="0,5" />
                                             </Grid>
 
                                             <Grid x:Name="TipEditView"
@@ -2181,11 +2197,13 @@
                                                     </TextBlock>
                                                 </Grid>
                                                 <TextBox Grid.Column="2"
-                                                         ToolTip="Link ou texto"
+                                                         ToolTip="Link ou texto (Shift+Enter quebra a linha)"
                                                          Text="{Binding Url, UpdateSourceTrigger=PropertyChanged}"
                                                          FontSize="12"
                                                          Padding="5,2"
-                                                         Foreground="{StaticResource AccentBrush}"
+                                                         TextWrapping="Wrap"
+                                                         AcceptsReturn="True"
+                                                         VerticalContentAlignment="Top"
                                                          BorderBrush="{StaticResource BorderBrushSoft}"
                                                          Background="{StaticResource InputBackground}" />
                                             </Grid>
@@ -2206,10 +2224,6 @@
                                         </StackPanel>
                                     </Grid>
                                     <DataTemplate.Triggers>
-                                        <DataTrigger Binding="{Binding HasValidUrl}" Value="False">
-                                            <Setter TargetName="TipPlainText" Property="Visibility" Value="Visible" />
-                                            <Setter TargetName="TipLinkButton" Property="Visibility" Value="Collapsed" />
-                                        </DataTrigger>
                                         <DataTrigger Binding="{Binding IsEditing}" Value="True">
                                             <Setter TargetName="TipReadView" Property="Visibility" Value="Collapsed" />
                                             <Setter TargetName="TipEditView" Property="Visibility" Value="Visible" />

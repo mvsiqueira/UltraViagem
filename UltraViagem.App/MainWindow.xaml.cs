@@ -2189,20 +2189,6 @@ public partial class MainWindow : Window
         return dialog.ShowDialog() == true ? result : null;
     }
 
-    private void OpenSelectedTip_Click(object sender, RoutedEventArgs e)
-    {
-        OpenTip(_viewModel.SelectedTip);
-    }
-
-    private void OpenTipLink_Click(object sender, RoutedEventArgs e)
-    {
-        if (sender is FrameworkElement { DataContext: LinkEditorViewModel tip })
-        {
-            _viewModel.SelectedTip = tip;
-            OpenTip(tip);
-        }
-    }
-
     private void EditTipCard_Click(object sender, RoutedEventArgs e)
     {
         if (sender is FrameworkElement { DataContext: LinkEditorViewModel tip })
@@ -2238,6 +2224,13 @@ public partial class MainWindow : Window
             return;
         }
 
+        // Shift+Enter no texto da dica quebra a linha (o campo aceita várias linhas); Enter sozinho aceita a edição.
+        if (e.Key == Key.Enter && (Keyboard.Modifiers & ModifierKeys.Shift) != 0
+            && e.OriginalSource is System.Windows.Controls.TextBox { AcceptsReturn: true })
+        {
+            return;
+        }
+
         if (e.Key == Key.Enter)
         {
             CompleteTipEdit(tip);
@@ -2257,7 +2250,8 @@ public partial class MainWindow : Window
         if (e.ClickCount != 2 ||
             sender is not FrameworkElement { DataContext: LinkEditorViewModel tip } ||
             e.OriginalSource is not DependencyObject source ||
-            FindVisualAncestor<System.Windows.Controls.Button>(source) is not null)
+            FindVisualAncestor<System.Windows.Controls.Button>(source) is not null ||
+            FindVisualAncestor<System.Windows.Documents.Hyperlink>(source) is not null)
         {
             return;
         }
@@ -2322,11 +2316,6 @@ public partial class MainWindow : Window
             _viewModel.DeleteSelectedTip();
             SaveTipsInternal("Dica removida e salva.");
         }
-    }
-
-    private void OpenTip(LinkEditorViewModel? tip)
-    {
-        OpenUrl(tip?.Url, "Selecione uma dica com link para abrir.");
     }
 
     private void OpenUrl(string? url, string emptyMessage)

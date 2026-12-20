@@ -9,6 +9,7 @@
 ## App Android
 
 - **Testar no aparelho as mudanças recentes** (teste em lote): gasto com valor zero sem status de pagamento, nome do PDF pelo nome da viagem, novas seções do PDF (Roteiro, Gastos, Dicas, Tarefas), links azuis sublinhados, selo e interruptor de pendência no roteiro (tela e PDF) e foco no título ao criar gasto, dica ou tarefa. A versão com essas mudanças está na raiz do Google Drive (`UltraViagem.apk`), ainda não instalada no celular.
+- **Dicas com várias linhas e links no texto**: o Windows já mostra o texto da dica em várias linhas, com os links clicáveis. No Android a lista mostra o texto inteiro, mas o editor usa um campo de uma linha (teclado de URL) e os links dentro do texto não são clicáveis. Avaliar campo de várias linhas e links como no Windows.
 - **Categoria nas tarefas, dicas e arquivos**: o Windows agrupa tarefas, dicas e arquivos por categoria (campo `category`). O Android já preserva o campo ao salvar, mas ainda não mostra nem edita a categoria nem agrupa as listas. Avaliar fazer como em Gastos.
 - **Rever gastos (casas decimais e foco nos campos)**: revisar a formatação de casas decimais (valores) e o comportamento de foco/teclado ao editar os campos no `ExpenseEditPage` (ordem de foco, tipo de teclado numérico, seleção do conteúdo ao focar).
 - **Sincronizar My Maps**: hoje o bloco Mapa só abre o link do My Maps no navegador. Avaliar sincronizar/refletir o mapa (ex.: exibir embutido numa WebView como no desktop e/ou manter a URL/versão em dia).
@@ -57,6 +58,9 @@ O que falta para o app ficar completo como ferramenta de viagem:
 
 ### Gastos
 
+- ✅ **Dicas com texto em várias linhas e links dentro do texto** (tela de Dicas e card da Visão Geral), usando `LinkText` como nas notas das tarefas; `Shift+Enter` quebra a linha no editor. O texto continua no campo `url` do `trip.json` (sem mudança de esquema). Os handlers `OpenTipLink_Click`/`OpenSelectedTip_Click`, sem uso, saíram.
+- ✅ **Editor de gastos: valores numa linha só** (Preço, Moeda, Taxas, Pessoas, Qtd., Total, Cotação, Total na moeda base, Pago), com os dois totais novos só leitura (`SubtotalText`, `SubtotalInBaseText`; estilo `ReadOnlyAmountBox`). Descrição, Categoria e Empresa na primeira linha; Link na terceira.
+- ✅ **Gasto inativo sem status de pagamento** no card (sem "Quitado", "A pagar", "Falta X" nem "Pago a mais"), e com o total cheio em cinza em vez de "BRL 0" (`SubtotalInBase`; os totais do orçamento seguem usando `SubtotalBase`, que zera o inativo).
 - ✅ **Editor do roteiro: colar várias linhas** em Detalhes e Dados adicionais (antes só a primeira linha entrava). Os campos ganharam `AcceptsReturn="True"`; Enter continua aceitando a edição.
 - ✅ **Editor do roteiro:** "Dados adicionais" fica abaixo de "Detalhes" (os dois com a largura toda), com no mínimo 3 linhas (`MinLines`) e crescendo com o conteúdo.
 - ✅ **Correção: app fechava ao clicar no texto das notas de uma tarefa.** O alvo do clique é um Run/Hyperlink das notas com link (`LinkText`), que não é Visual; a subida pela árvore (`VisualTreeHelper.GetParent`) lançava exceção. Todas as subidas no `MainWindow.xaml.cs` passam por `ParentOf`, que sobe pela árvore lógica nesses casos.
