@@ -22,6 +22,12 @@ public partial class MainWindow : Window
     private readonly AppViewModel _viewModel = new();
     private readonly HttpClient _httpClient = new();
     private readonly DispatcherTimer _expensesSaveTimer = new() { Interval = TimeSpan.FromMilliseconds(450) };
+
+    // Viagens (por pasta) cuja última gravação falhou porque o trip.json estava ocupado. Ficam na memória e são
+    // regravadas pelo timer, mesmo que outra viagem seja aberta nesse meio-tempo.
+    private const string UnsavedMessage = "ALTERAÇÕES NÃO SALVAS: o trip.json está ocupado ou inacessível. Tentando de novo…";
+    private readonly Dictionary<string, Trip> _unsavedTrips = new(StringComparer.OrdinalIgnoreCase);
+    private readonly DispatcherTimer _unsavedTripsTimer = new() { Interval = TimeSpan.FromSeconds(2) };
     private TripRepository? _repository;
     private readonly Dictionary<LinkEditorViewModel, (string Title, string Url, string Category)> _tipEditSnapshots = [];
     private readonly Dictionary<AttachmentEditorViewModel, (string File, string Category)> _attachmentEditSnapshots = [];
@@ -87,6 +93,7 @@ public partial class MainWindow : Window
         _viewModel.ExpensesChanged += ViewModel_ExpensesChanged;
         _viewModel.ItineraryChanged += ViewModel_ItineraryChanged;
         _expensesSaveTimer.Tick += ExpensesSaveTimer_Tick;
+        _unsavedTripsTimer.Tick += UnsavedTripsTimer_Tick;
         Closing += MainWindow_Closing;
 
         LoadRepository(_settings.RepositoryPath ?? FindWorkspaceRoot());
@@ -122,8 +129,76 @@ public partial class MainWindow : Window
         LocalSettings.Save(_settings);
     }
 
+    /// <summary>Grava a viagem atual e mostra <paramref name="message"/>, ou o aviso de que ainda não foi salva.</summary>
+    private bool SaveCurrentTrip(string message)
+    {
+        var saved = SaveTripOrQueue(_viewModel.CurrentTrip!, _viewModel.TripPath);
+        _viewModel.StatusMessage = saved ? message : UnsavedMessage;
+        return saved;
+    }
+
+    /// <summary>Grava a viagem; se o arquivo estiver ocupado, guarda-a para o timer regravar.</summary>
+    private bool SaveTripOrQueue(Trip trip, string folderPath)
+    {
+        // Já pendente: uma tentativa só, para não travar a tela a cada nova edição (o timer continua tentando)
+        var alreadyPending = _unsavedTrips.ContainsKey(folderPath);
+        var saved = alreadyPending
+            ? _repository!.TrySaveTrip(trip, folderPath, attempts: 1)
+            : _repository!.TrySaveTrip(trip, folderPath);
+        if (saved)
+        {
+            _unsavedTrips.Remove(folderPath);
+        }
+        else
+        {
+            _unsavedTrips[folderPath] = trip;
+            _unsavedTripsTimer.Start();
+        }
+        return saved;
+    }
+
+    private void UnsavedTripsTimer_Tick(object? sender, EventArgs e)
+    {
+        var hadUnsaved = _unsavedTrips.Count > 0;
+        if (!RetryUnsavedTrips())
+        {
+            _viewModel.StatusMessage = UnsavedMessage;
+            return;
+        }
+
+        _unsavedTripsTimer.Stop();
+        if (hadUnsaved) _viewModel.StatusMessage = $"Alterações pendentes salvas às {DateTime.Now:HH:mm}.";
+    }
+
+    /// <summary>Tenta regravar as viagens pendentes. Devolve true se não sobrou nenhuma.</summary>
+    private bool RetryUnsavedTrips()
+    {
+        foreach (var (folderPath, trip) in _unsavedTrips.ToList())
+        {
+            SaveTripOrQueue(trip, folderPath);
+        }
+        return _unsavedTrips.Count == 0;
+    }
+
     private void MainWindow_Closing(object? sender, System.ComponentModel.CancelEventArgs e)
     {
+        if (!RetryUnsavedTrips())
+        {
+            var titles = string.Join(", ", _unsavedTrips.Values.Select(trip => $"\"{trip.Title}\""));
+            var answer = System.Windows.MessageBox.Show(
+                $"As últimas alterações de {titles} ainda não foram salvas: o trip.json está ocupado ou inacessível.\n\nFechar mesmo assim e perder essas alterações?",
+                "Alterações não salvas",
+                MessageBoxButton.YesNo,
+                MessageBoxImage.Warning,
+                MessageBoxResult.No);
+            // Podem ter sido salvas pelo timer enquanto a pergunta estava aberta
+            if (answer != MessageBoxResult.Yes && _unsavedTrips.Count > 0)
+            {
+                e.Cancel = true;
+                return;
+            }
+        }
+
         var bounds = WindowState == WindowState.Normal ? new Rect(Left, Top, Width, Height) : RestoreBounds;
         _settings.WindowLeft = bounds.Left;
         _settings.WindowTop = bounds.Top;
@@ -186,9 +261,12 @@ public partial class MainWindow : Window
             return;
         }
 
-        var config = _repository.LoadOrCreateConfig();
         var window = new TripSelectionWindow(_viewModel.TripSelectionItems.ToList()) { Owner = this };
-        window.FavoriteChanged += (_, item) => SetFavorite(item.Id, item.IsFavorite);
+        window.FavoriteChanged += (_, item) =>
+        {
+            // Não gravou: a estrela volta ao estado anterior (a janela se redesenha depois deste evento)
+            if (!SetFavorite(item.Id, item.IsFavorite)) item.IsFavorite = !item.IsFavorite;
+        };
         if (window.ShowDialog() != true)
         {
             return;
@@ -265,7 +343,11 @@ public partial class MainWindow : Window
         var defaultVersion = new ItineraryVersion { Id = $"v-{Guid.NewGuid():N}", Name = "Versão 1" };
         var trip = new Trip { Id = id, ActiveVersionId = defaultVersion.Id, ItineraryVersions = [defaultVersion] };
         ApplyDraftToTrip(window.Draft, trip);
-        _repository.SaveTrip(trip, Path.Combine(_repository.RootPath, id));
+        if (!_repository.TrySaveTrip(trip, Path.Combine(_repository.RootPath, id)))
+        {
+            System.Windows.MessageBox.Show("Não foi possível gravar a nova viagem: a pasta de viagens está ocupada ou inacessível. Tente de novo.", "Erro", MessageBoxButton.OK, MessageBoxImage.Error);
+            return;
+        }
         AddRecentTrip(id);
         RefreshTrips(id);
         _viewModel.StatusMessage = $"Viagem {trip.Title} criada.";
@@ -319,10 +401,14 @@ public partial class MainWindow : Window
             return;
         }
 
-        var config = _repository.LoadOrCreateConfig();
-        config.RecentTrips.Remove(folderName);
-        config.FavoriteTrips.Remove(folderName);
-        _repository.SaveConfig(config);
+        // Uma gravação pendente recriaria a pasta excluída
+        _unsavedTrips.Remove(tripPath);
+
+        _repository.TryUpdateConfig(config =>
+        {
+            config.RecentTrips.Remove(folderName);
+            config.FavoriteTrips.Remove(folderName);
+        });
 
         var nextTripId = _repository.GetTripIds().FirstOrDefault() ?? "";
         ShowOverview();
@@ -356,6 +442,13 @@ public partial class MainWindow : Window
 
         var newId = CreateUniqueTripId(window.Draft.Title, window.Draft.StartDate);
 
+        // A cópia parte dos arquivos da pasta: com edições ainda não gravadas, ela sairia desatualizada
+        if (_unsavedTrips.ContainsKey(_viewModel.TripPath) && !SaveCurrentTrip(""))
+        {
+            System.Windows.MessageBox.Show("A viagem tem alterações ainda não salvas porque o trip.json está ocupado. Tente copiar de novo em instantes.", "Copiar Viagem", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
+
         try
         {
             _repository.CopyTripFolder(_viewModel.TripPath, newId);
@@ -366,10 +459,16 @@ public partial class MainWindow : Window
             return;
         }
 
-        var copiedTrip = _repository.LoadTrip(newId) ?? new Trip { Id = newId };
+        var copiedTrip = _repository.LoadTrip(newId);
+        if (copiedTrip is null)
+        {
+            // Não segue com uma viagem vazia: ela seria gravada por cima do trip.json copiado
+            System.Windows.MessageBox.Show($"A pasta foi copiada para \"{newId}\", mas o trip.json dela está ocupado ou ilegível. A cópia ficou com o nome e as datas da viagem original.", "Copiar Viagem", MessageBoxButton.OK, MessageBoxImage.Warning);
+            return;
+        }
         copiedTrip.Id = newId;
         ApplyDraftToTrip(window.Draft, copiedTrip);
-        _repository.SaveTrip(copiedTrip, Path.Combine(_repository.RootPath, newId));
+        SaveTripOrQueue(copiedTrip, Path.Combine(_repository.RootPath, newId));
 
         AddRecentTrip(newId);
         RefreshTrips(newId);
@@ -391,11 +490,12 @@ public partial class MainWindow : Window
 
         ApplyDraftToTrip(draft, _viewModel.CurrentTrip);
         _viewModel.CurrentTrip.ShowItineraryGrid = TripDetailsGridCheckBox.IsChecked == true;
-        _repository.SaveTrip(_viewModel.CurrentTrip, _viewModel.TripPath);
+        // Se não gravar, LoadTrip recarrega a versão pendente da memória, não a antiga do arquivo
+        var saved = SaveCurrentTrip("");
         LoadTrip(_viewModel.SelectedTripId);
         PopulateTripDetailsPanel();
         ShowTripDetails();
-        _viewModel.StatusMessage = $"Viagem {draft.Title} atualizada.";
+        _viewModel.StatusMessage = saved ? $"Viagem {draft.Title} atualizada." : UnsavedMessage;
     }
 
     // RenameTripFolder removido: a pasta pode ser renomeada livremente no Explorer;
@@ -408,9 +508,7 @@ public partial class MainWindow : Window
             return;
         }
 
-        var isFavorite = !_viewModel.IsCurrentTripFavorite;
-        SetFavorite(_viewModel.SelectedTripId!, isFavorite);
-        _viewModel.IsCurrentTripFavorite = isFavorite;
+        SetFavorite(_viewModel.SelectedTripId!, !_viewModel.IsCurrentTripFavorite);
     }
 
     private void ToggleSidebar_Click(object sender, RoutedEventArgs e) => ToggleSidebar();
@@ -2568,6 +2666,7 @@ public partial class MainWindow : Window
     {
         _repository = new TripRepository(rootPath);
         var config = _repository.LoadOrCreateConfig();
+        var configLoaded = _repository.IsConfigAvailable;
         var tripIds = _repository.GetTripIds();
         var selectedTripId = config.RecentTrips.FirstOrDefault(tripIds.Contains) ?? tripIds.FirstOrDefault();
         var selectionItems = BuildTripSelectionItems(tripIds, config);
@@ -2577,13 +2676,23 @@ public partial class MainWindow : Window
         _viewModel.SetTripsRoot(rootPath, tripIds, selectionItems, selectedTripId);
         _isLoadingTrip = false;
 
-        LoadTrip(selectedTripId);
-        _viewModel.StatusMessage = tripIds.Count == 0
-            ? "Repositório selecionado. Nenhuma viagem encontrada ainda."
-            : $"Repositório selecionado com {tripIds.Count} viagem(ns).";
+        // Sem a lista de recentes, a viagem aberta é só a primeira da pasta: não a registra como a última usada
+        LoadTrip(selectedTripId, updateRecents: configLoaded);
+        if (tripIds.Count == 0)
+        {
+            _viewModel.StatusMessage = "Repositório selecionado. Nenhuma viagem encontrada ainda.";
+        }
+        else if (_viewModel.CurrentTrip is not null) // senão, mantém o aviso de que a viagem não abriu
+        {
+            _viewModel.StatusMessage = $"Repositório selecionado com {tripIds.Count} viagem(ns).";
+        }
+        if (!configLoaded)
+        {
+            _viewModel.StatusMessage = "O config.json está ocupado ou ilegível: favoritos e última viagem não foram carregados. Reabra o app para tentar de novo.";
+        }
     }
 
-    private void LoadTrip(string? tripId)
+    private void LoadTrip(string? tripId, bool updateRecents = true)
     {
         if (_repository is null || string.IsNullOrWhiteSpace(tripId))
         {
@@ -2594,20 +2703,20 @@ public partial class MainWindow : Window
         }
 
         var folderPath = Path.Combine(_repository.RootPath, tripId);
-        var trip = _repository.LoadTrip(tripId);
+        // Com gravação pendente, a versão da memória é mais nova que a do arquivo
+        var trip = _unsavedTrips.GetValueOrDefault(folderPath) ?? _repository.LoadTrip(tripId);
         _isLoadingTrip = true;
         _viewModel.LoadTrip(trip, folderPath);
         _isLoadingTrip = false;
 
+        // Se o config.json estiver ocupado, a viagem abre do mesmo jeito; só a lista de recentes não é atualizada
+        if (updateRecents) AddRecentTrip(tripId);
         var config = _repository.LoadOrCreateConfig();
-        config.RecentTrips.Remove(tripId);
-        config.RecentTrips.Insert(0, tripId);
-        _repository.SaveConfig(config);
         RefreshTripSelectionItems(config);
         _viewModel.IsCurrentTripFavorite = trip is not null && config.FavoriteTrips.Contains(tripId);
 
         _viewModel.StatusMessage = trip is null
-            ? $"Não foi possível abrir {tripId}."
+            ? $"Não foi possível abrir {tripId}: o trip.json está ocupado ou ilegível. Selecione a viagem de novo para tentar."
             : $"Viagem {trip.Title} carregada.";
         RefreshMapBrowsers();
 
@@ -2834,8 +2943,7 @@ public partial class MainWindow : Window
 
         _isSavingTasks = true;
         _viewModel.ApplyTasksToTrip();
-        _repository.SaveTrip(_viewModel.CurrentTrip, _viewModel.TripPath);
-        _viewModel.StatusMessage = message;
+        SaveCurrentTrip(message);
         _isSavingTasks = false;
     }
 
@@ -2848,8 +2956,7 @@ public partial class MainWindow : Window
         }
 
         _viewModel.ApplyItineraryToTrip();
-        _repository.SaveTrip(_viewModel.CurrentTrip, _viewModel.TripPath);
-        _viewModel.StatusMessage = message;
+        SaveCurrentTrip(message);
     }
 
     private void ViewModel_ItineraryChanged(object? sender, EventArgs e)
@@ -3931,8 +4038,7 @@ public partial class MainWindow : Window
         _expensesSaveTimer.Stop();
         _isSavingExpenses = true;
         _viewModel.ApplyExpensesToTrip();
-        _repository.SaveTrip(_viewModel.CurrentTrip, _viewModel.TripPath);
-        _viewModel.StatusMessage = message;
+        SaveCurrentTrip(message);
         _isSavingExpenses = false;
     }
 
@@ -3946,8 +4052,7 @@ public partial class MainWindow : Window
 
         _isSavingTips = true;
         _viewModel.ApplyTipsToTrip();
-        _repository.SaveTrip(_viewModel.CurrentTrip, _viewModel.TripPath);
-        _viewModel.StatusMessage = message;
+        SaveCurrentTrip(message);
         _isSavingTips = false;
     }
 
@@ -3980,9 +4085,8 @@ public partial class MainWindow : Window
         }
 
         MapUrlError.Visibility = Visibility.Collapsed;
-        _repository.SaveTrip(_viewModel.CurrentTrip, _viewModel.TripPath);
+        SaveCurrentTrip(message);
         RefreshMapBrowsers(forceReload);
-        _viewModel.StatusMessage = message;
     }
 
     private void SaveAttachmentsInternal(string message)
@@ -4002,8 +4106,7 @@ public partial class MainWindow : Window
         }
 
         _viewModel.ApplyAttachmentsToTrip();
-        _repository.SaveTrip(_viewModel.CurrentTrip, _viewModel.TripPath);
-        _viewModel.StatusMessage = message;
+        SaveCurrentTrip(message);
         _isSavingAttachments = false;
     }
 
@@ -4177,38 +4280,38 @@ public partial class MainWindow : Window
             return;
         }
 
-        var config = _repository.LoadOrCreateConfig();
-        config.RecentTrips.Remove(tripId);
-        config.RecentTrips.Insert(0, tripId);
-        _repository.SaveConfig(config);
+        _repository.TryUpdateConfig(config =>
+        {
+            config.RecentTrips.Remove(tripId);
+            config.RecentTrips.Insert(0, tripId);
+        });
     }
 
-    private void SetFavorite(string tripId, bool isFavorite)
+    /// <summary>Grava o favorito. Devolve false (e avisa) se o config.json não puder ser gravado.</summary>
+    private bool SetFavorite(string tripId, bool isFavorite)
     {
         if (_repository is null)
         {
-            return;
+            return false;
         }
 
-        var config = _repository.LoadOrCreateConfig();
-        if (isFavorite)
-        {
-            if (!config.FavoriteTrips.Contains(tripId))
-            {
-                config.FavoriteTrips.Add(tripId);
-            }
-        }
-        else
+        var saved = _repository.TryUpdateConfig(config =>
         {
             config.FavoriteTrips.Remove(tripId);
+            if (isFavorite) config.FavoriteTrips.Add(tripId);
+        });
+        if (!saved)
+        {
+            _viewModel.StatusMessage = "Favorito não salvo: o config.json está ocupado ou ilegível. Tente de novo.";
+            return false;
         }
 
-        _repository.SaveConfig(config);
-        RefreshTripSelectionItems(config);
+        RefreshTripSelectionItems(_repository.LoadOrCreateConfig());
         if (string.Equals(_viewModel.SelectedTripId, tripId, StringComparison.OrdinalIgnoreCase))
         {
             _viewModel.IsCurrentTripFavorite = isFavorite;
         }
+        return true;
     }
 
     private void RefreshTripSelectionItems(AppConfig config)
@@ -4231,9 +4334,16 @@ public partial class MainWindow : Window
         var items = new List<TripSelectionItem>();
         foreach (var tripId in tripIds)
         {
-            var trip = _repository.LoadTrip(tripId);
+            var trip = _unsavedTrips.GetValueOrDefault(Path.Combine(_repository.RootPath, tripId))
+                       ?? _repository.LoadTrip(tripId, attempts: 1);
             if (trip is null)
             {
+                // Ocupada neste instante: mantém o que a lista já mostrava
+                var known = _viewModel.TripSelectionItems.FirstOrDefault(item => item.Id == tripId);
+                if (known is not null)
+                {
+                    items.Add(new TripSelectionItem(tripId, known.Title, known.Year, known.DateLabel, config.FavoriteTrips.Contains(tripId)));
+                }
                 continue;
             }
 

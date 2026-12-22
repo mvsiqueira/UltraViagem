@@ -25,7 +25,8 @@ Sistema de arquivos
 
 `TripRepository` é o ponto central para:
 
-- carregar ou criar `config.json`;
+- carregar ou criar `config.json`, tolerando arquivo ocupado (4 tentativas curtas; depois segue com o último conteúdo conhecido). Alterações passam por `TryUpdateConfig` (ler, alterar, gravar), que não grava nada se a leitura falhou, para não apagar favoritos e recentes;
+- ler e gravar `trip.json` com a mesma tolerância: `LoadTrip` devolve null e `TrySaveTrip` devolve false, sem lançar. No app Windows, a viagem que não gravou fica em `MainWindow._unsavedTrips` e um timer tenta de novo a cada 2 segundos; enquanto isso, a versão da memória vale mais que a do arquivo (reabrir a viagem usa a pendente);
 - listar viagens procurando subpastas com `trip.json`;
 - carregar uma viagem;
 - salvar uma viagem;

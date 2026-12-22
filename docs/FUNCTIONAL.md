@@ -67,6 +67,16 @@ A tela segue o mesmo padrão dos demais painéis internos, com ícone, título, 
 
 Ao trocar de viagem, o painel de dados é atualizado automaticamente para refletir a viagem carregada.
 
+## Arquivo Ocupado
+
+Quando o `trip.json` ou o `config.json` está ocupado (sincronização do Drive, outra cópia do app) ou inacessível, o app não fecha:
+
+- a leitura e a gravação são repetidas por alguns instantes;
+- se a viagem ainda assim não for gravada, a barra de status avisa "ALTERAÇÕES NÃO SALVAS" e o app tenta de novo a cada 2 segundos, até conseguir ("Alterações pendentes salvas às HH:mm"); dá para continuar editando ou abrir outra viagem enquanto isso;
+- fechar o app com alterações pendentes pede confirmação (o padrão é não fechar);
+- se a viagem não puder ser aberta, a barra de status avisa e basta selecioná-la de novo;
+- sem acesso ao `config.json`, só favoritos e viagens recentes deixam de ser carregados ou atualizados, com aviso.
+
 ## Sobre
 
 O item `! Sobre` no menu lateral abre uma janela modal com:

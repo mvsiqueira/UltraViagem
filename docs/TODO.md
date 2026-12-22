@@ -58,6 +58,8 @@ O que falta para o app ficar completo como ferramenta de viagem:
 
 ### Gastos
 
+- ✅ **Correção: app fechava (ou perdia a edição) com o `trip.json` ocupado.** A gravação que falha fica pendente e é refeita a cada 2 segundos, com aviso na barra de status; fechar o app com algo pendente pede confirmação. Copiar viagem não grava mais uma viagem vazia se não conseguir ler a cópia (`SaveTripOrQueue`, `TripRepository.TrySaveTrip`).
+- ✅ **Correção: app não abria com o `config.json` ocupado** (sincronização do Drive ou outra cópia do app). Leitura e gravação tentam de novo por instantes e, se não der, o app segue: a viagem abre, e só favoritos/recentes ficam sem atualizar, com aviso na barra de status (`TripRepository.TryUpdateConfig`, `IsConfigAvailable`).
 - ✅ **Dicas com texto em várias linhas e links dentro do texto** (tela de Dicas e card da Visão Geral), usando `LinkText` como nas notas das tarefas; `Shift+Enter` quebra a linha no editor. O texto continua no campo `url` do `trip.json` (sem mudança de esquema). Os handlers `OpenTipLink_Click`/`OpenSelectedTip_Click`, sem uso, saíram.
 - ✅ **Editor de gastos: valores numa linha só** (Preço, Moeda, Taxas, Pessoas, Qtd., Total, Cotação, Total na moeda base, Pago), com os dois totais novos só leitura (`SubtotalText`, `SubtotalInBaseText`; estilo `ReadOnlyAmountBox`). Descrição, Categoria e Empresa na primeira linha; Link na terceira.
 - ✅ **Gasto inativo sem status de pagamento** no card (sem "Quitado", "A pagar", "Falta X" nem "Pago a mais"), e com o total cheio em cinza em vez de "BRL 0" (`SubtotalInBase`; os totais do orçamento seguem usando `SubtotalBase`, que zera o inativo).
